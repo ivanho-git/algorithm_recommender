@@ -1,0 +1,75 @@
+Testing Semantic Task Classifier
+==================================================
+PASS: 'Sort an array of integers in ascending o...'
+       Expected: sorting, Got: sorting
+       Confidence: 0.85
+
+PASS: 'Find element 42 in this array...'
+       Expected: array_search, Got: array_search
+       Confidence: 0.80
+
+PASS: 'Find shortest path from A to B in a grap...'
+       Expected: graph_search, Got: graph_search
+       Confidence: 1.00
+
+PASS: 'Find pattern 'hello' in text document...'
+       Expected: string_search, Got: string_search
+       Confidence: 1.00
+
+PASS: 'Search for key 15 in a binary search tre...'
+       Expected: tree_search, Got: tree_search
+       Confidence: 0.63
+
+PASS: 'I need to arrange these numbers from sma...'
+       Expected: sorting, Got: sorting
+       Confidence: 1.00
+
+PASS: 'Check if value exists in the sorted list...'
+       Expected: array_search, Got: array_search
+       Confidence: 1.00
+
+PASS: 'Navigate from node 1 to node 5 using Dij...'
+       Expected: graph_search, Got: graph_search
+       Confidence: 1.00
+
+PASS: 'I have a large dataset of customer recor...'
+       Expected: array_search, Got: array_search
+       Confidence: 1.00
+
+PASS: 'Given a map of cities connected by roads...'
+       Expected: graph_search, Got: graph_search
+       Confidence: 0.53
+
+PASS: 'I'm building a search engine and need to...'
+       Expected: string_search, Got: string_search
+       Confidence: 0.78
+
+PASS: 'We have inventory data that needs to be ...'
+       Expected: sorting, Got: sorting
+       Confidence: 0.60
+
+PASS: 'I have a hierarchical organization struc...'
+       Expected: tree_search, Got: tree_search
+       Confidence: 0.80
+
+PASS: 'quicksort algorithm implementation...'
+       Expected: sorting, Got: sorting
+       Confidence: 0.59
+
+PASS: 'binary search implementation for sorted ...'
+       Expected: array_search, Got: array_search
+       Confidence: 0.38
+
+PASS: 'Dijkstra's algorithm for weighted graphs...'
+       Expected: graph_search, Got: graph_search
+       Confidence: 1.00
+
+PASS: 'trie data structure for autocomplete...'
+       Expected: string_search, Got: string_search
+       Confidence: 1.00
+
+PASS: 'AVL tree operations...'
+       Expected: tree_search, Got: tree_search
+       Confidence: 0.63
+
+Result: 18/18 tests passed

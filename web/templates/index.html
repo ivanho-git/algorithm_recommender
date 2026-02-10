@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Algorithm Recommender System | ML-Powered Algorithm Selection</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark sticky-top" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/"><i class="fas fa-brain me-2 fa-lg"></i><span class="fw-bold">Algorithm Recommender</span></a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"><span class="navbar-toggler-icon"></span></button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" href="#about"><i class="fas fa-info-circle me-1"></i> About</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#algorithms"><i class="fas fa-list me-1"></i> Algorithms</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <section class="hero-section py-5 position-relative overflow-hidden">
+        <div class="container position-relative">
+            <div class="row justify-content-center">
+                <div class="col-lg-10 text-center">
+                    <div class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 mb-3 rounded-pill"><i class="fas fa-flask me-1"></i> Research-Grade ML System</div>
+                    <h1 class="display-4 fw-bold mb-3"><span class="gradient-text">Algorithm Recommendation System</span></h1>
+                    <p class="lead text-muted mb-4 mx-auto" style="max-width: 700px;">Intelligent, ML-powered algorithm selection for sorting, searching, and graph problems. Combining <strong>theoretical constraints</strong> with <strong>data-driven optimization</strong>.</p>
+                    <div class="d-flex justify-content-center gap-3 flex-wrap">
+                        <div class="stat-badge"><i class="fas fa-sort text-primary me-2"></i><span>5 Sorting</span></div>
+                        <div class="stat-badge"><i class="fas fa-search text-success me-2"></i><span>4 Array Search</span></div>
+                        <div class="stat-badge"><i class="fas fa-project-diagram text-warning me-2"></i><span>4 Graph</span></div>
+                        <div class="stat-badge"><i class="fas fa-font text-info me-2"></i><span>2 String</span></div>
+                        <div class="stat-badge"><i class="fas fa-sitemap text-danger me-2"></i><span>2 Tree</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <main class="container py-4">
+        <div class="card shadow-lg mb-4 border-0">
+            <div class="card-header bg-white border-0 py-3">
+                <div class="d-flex align-items-center">
+                    <div class="icon-circle bg-primary bg-opacity-10 me-3"><i class="fas fa-edit text-primary"></i></div>
+                    <div><h5 class="mb-0 fw-semibold">Describe Your Problem</h5><small class="text-muted">Enter a description and we'll detect the task type</small></div>
+                </div>
+            </div>
+            <div class="card-body">
+                <textarea id="problemStatement" class="form-control form-control-lg" rows="3" placeholder="Example: I need to sort an array of integers in ascending order..."></textarea>
+                <div class="mt-3 d-flex flex-wrap gap-2">
+                    <span class="text-muted me-2"><i class="fas fa-lightbulb me-1"></i>Try:</span>
+                    <button class="btn btn-outline-primary btn-sm example-btn" data-example="sort"><i class="fas fa-sort me-1"></i> Sorting</button>
+                    <button class="btn btn-outline-success btn-sm example-btn" data-example="search"><i class="fas fa-search me-1"></i> Array Search</button>
+                    <button class="btn btn-outline-warning btn-sm example-btn" data-example="graph"><i class="fas fa-project-diagram me-1"></i> Graph Search</button>
+                    <button class="btn btn-outline-info btn-sm example-btn" data-example="string"><i class="fas fa-font me-1"></i> String Search</button>
+                    <button class="btn btn-outline-danger btn-sm example-btn" data-example="tree"><i class="fas fa-sitemap me-1"></i> Tree Search</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="taskDetection" class="card shadow-sm mb-4 d-none task-card">
+            <div class="card-body py-3">
+                <div class="d-flex align-items-center">
+                    <span id="taskIcon" class="task-icon me-3">🔢</span>
+                    <div class="flex-grow-1">
+                        <h5 id="taskLabel" class="mb-0 fw-semibold">Sorting</h5>
+                        <small id="taskDescription" class="text-muted">Arrange elements in order</small>
+                        <div id="taskReasoning" class="mt-2 d-none"></div>
+                    </div>
+                    <div>
+                        <select id="taskOverride" class="form-select">
+                            <option value="auto">🤖 Auto-detect</option>
+                            <option value="sorting">🔢 Sorting</option>
+                            <option value="array_search">🔍 Array Search</option>
+                            <option value="graph_search">🌐 Graph Search</option>
+                            <option value="string_search">📝 String Search</option>
+                            <option value="tree_search">🌳 Tree Search</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="inputSection" class="d-none">
+            <div id="sortingInput" class="card shadow-lg mb-4 border-0 d-none">
+                <div class="card-header bg-primary bg-opacity-10 border-0 py-3">
+                    <div class="d-flex align-items-center">
+                        <div class="icon-circle bg-primary me-3"><i class="fas fa-list-ol text-white"></i></div>
+                        <div><h5 class="mb-0 fw-semibold text-primary">Enter Your Array</h5><small class="text-muted">Comma or space separated numbers</small></div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="input-group input-group-lg mb-3">
+                        <span class="input-group-text bg-light"><i class="fas fa-list"></i></span>
+                        <input type="text" id="sortingArray" class="form-control" placeholder="Example: 5, 2, 8, 1, 9, 3, 7">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted"><i class="fas fa-magic me-1"></i> Quick Examples:</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button class="btn btn-light btn-sm quick-array" data-array="5, 2, 8, 1, 9, 3, 7"><i class="fas fa-random me-1"></i> Random Small</button>
+                            <button class="btn btn-light btn-sm quick-array" data-array="1, 2, 4, 3, 5, 6, 8, 7, 9, 10"><i class="fas fa-sort-amount-up me-1"></i> Nearly Sorted</button>
+                            <button class="btn btn-light btn-sm quick-array" data-array="10, 9, 8, 7, 6, 5, 4, 3, 2, 1"><i class="fas fa-sort-amount-down me-1"></i> Reverse</button>
+                            <button class="btn btn-light btn-sm quick-array" data-array="5, 2, 5, 1, 2, 5, 1, 2, 5"><i class="fas fa-clone me-1"></i> Duplicates</button>
+                            <button class="btn btn-light btn-sm quick-array" data-array="64, 34, 25, 12, 22, 11, 90, 45, 33, 21, 55, 78, 92, 15, 43, 87, 29, 61, 38, 72, 84, 17, 96, 53, 69"><i class="fas fa-expand me-1"></i> Large</button>
+                        </div>
+                    </div>
+                    <button id="sortingRecommendBtn" class="btn btn-primary btn-lg w-100"><i class="fas fa-magic me-2"></i>Get ML Recommendation</button>
+                </div>
+            </div>
+
+            <div id="arraySearchInput" class="card shadow-lg mb-4 border-0 d-none">
+                <div class="card-header bg-success bg-opacity-10 border-0 py-3">
+                    <div class="d-flex align-items-center">
+                        <div class="icon-circle bg-success me-3"><i class="fas fa-search text-white"></i></div>
+                        <div><h5 class="mb-0 fw-semibold text-success">Enter Your Array</h5><small class="text-muted">We'll recommend the best search algorithm</small></div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-9">
+                            <div class="input-group input-group-lg">
+                                <span class="input-group-text bg-light"><i class="fas fa-list"></i></span>
+                                <input type="text" id="searchArray" class="form-control" placeholder="Example: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="input-group input-group-lg">
+                                <span class="input-group-text bg-light"><i class="fas fa-bullseye"></i></span>
+                                <input type="number" id="searchTarget" class="form-control" value="5" placeholder="Target">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted"><i class="fas fa-magic me-1"></i> Quick Examples:</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button class="btn btn-light btn-sm quick-search-array" data-array="0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100"><i class="fas fa-grip-lines me-1"></i> Sorted Uniform</button>
+                            <button class="btn btn-light btn-sm quick-search-array" data-array="1, 2, 5, 10, 25, 50, 100, 250, 500, 1000"><i class="fas fa-chart-line me-1"></i> Sorted Non-uniform</button>
+                            <button class="btn btn-light btn-sm quick-search-array" data-array="5, 2, 8, 1, 9, 3, 7, 4, 6"><i class="fas fa-random me-1"></i> Unsorted</button>
+                        </div>
+                    </div>
+                    <button id="searchRecommendBtn" class="btn btn-success btn-lg w-100"><i class="fas fa-magic me-2"></i>Get ML Recommendation</button>
+                </div>
+            </div>
+
+            <div id="graphSearchInput" class="card shadow-lg mb-4 border-0 d-none">
+                <div class="card-header bg-warning bg-opacity-10 border-0 py-3">
+                    <div class="d-flex align-items-center">
+                        <div class="icon-circle bg-warning me-3"><i class="fas fa-project-diagram text-white"></i></div>
+                        <div><h5 class="mb-0 fw-semibold text-warning">Configure Your Graph</h5><small class="text-muted">Customize graph properties for recommendation</small></div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold"><i class="fas fa-circle-nodes me-1 text-primary"></i> Number of Nodes</label>
+                            <input type="range" class="form-range" id="numNodes" min="5" max="50" value="10">
+                            <div class="d-flex justify-content-between"><small class="text-muted">5</small><span class="badge bg-primary"><span id="numNodesValue">10</span> nodes</span><small class="text-muted">50</small></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold"><i class="fas fa-bezier-curve me-1 text-success"></i> Edge Density</label>
+                            <input type="range" class="form-range" id="edgeDensity" min="10" max="80" value="30">
+                            <div class="d-flex justify-content-between"><small class="text-muted">Sparse</small><span class="badge bg-success"><span id="edgeDensityValue">30</span>%</span><small class="text-muted">Dense</small></div>
+                        </div>
+                    </div>
+                    <hr class="my-4">
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="isWeighted" checked><label class="form-check-label" for="isWeighted"><i class="fas fa-weight me-1"></i> Weighted Graph</label></div></div>
+                        <div class="col-md-4"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="hasNegative"><label class="form-check-label" for="hasNegative"><i class="fas fa-minus-circle me-1"></i> Negative Weights</label></div></div>
+                        <div class="col-md-4"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="hasHeuristic"><label class="form-check-label" for="hasHeuristic"><i class="fas fa-compass me-1"></i> Heuristic (A*)</label></div></div>
+                    </div>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6"><label class="form-label fw-semibold"><i class="fas fa-play-circle me-1 text-success"></i> Start Node</label><input type="number" id="startNode" class="form-control form-control-lg" value="0" min="0"></div>
+                        <div class="col-md-6"><label class="form-label fw-semibold"><i class="fas fa-flag-checkered me-1 text-danger"></i> Goal Node</label><input type="number" id="goalNode" class="form-control form-control-lg" value="9" min="0"></div>
+                    </div>
+                    <button id="graphRecommendBtn" class="btn btn-warning btn-lg w-100"><i class="fas fa-magic me-2"></i>Get ML Recommendation</button>
+                </div>
+            </div>
+
+            <!-- String Search Input -->
+            <div id="stringSearchInput" class="card shadow-lg mb-4 border-0 d-none">
+                <div class="card-header bg-info bg-opacity-10 border-0 py-3">
+                    <div class="d-flex align-items-center">
+                        <div class="icon-circle bg-info me-3"><i class="fas fa-font text-white"></i></div>
+                        <div><h5 class="mb-0 fw-semibold text-info">String Pattern Search</h5><small class="text-muted">Enter text and patterns to search for</small></div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold"><i class="fas fa-file-alt me-1"></i> Text to Search In</label>
+                        <textarea id="stringText" class="form-control" rows="3" placeholder="Enter your text here...">The quick brown fox jumps over the lazy dog. The fox is quick and the dog is lazy.</textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold"><i class="fas fa-search me-1"></i> Patterns (comma-separated)</label>
+                        <input type="text" id="stringPatterns" class="form-control form-control-lg" placeholder="Example: fox, dog, quick" value="fox, dog, quick">
+                    </div>
+                    <div class="form-check form-switch mb-4">
+                        <input class="form-check-input" type="checkbox" id="isPrefixQuery">
+                        <label class="form-check-label" for="isPrefixQuery"><i class="fas fa-filter me-1"></i> Prefix Query Mode (for autocomplete)</label>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted"><i class="fas fa-magic me-1"></i> Quick Examples:</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button class="btn btn-light btn-sm quick-string" data-text="hello world" data-patterns="world"><i class="fas fa-user me-1"></i> Single Pattern</button>
+                            <button class="btn btn-light btn-sm quick-string" data-text="the cat sat on the mat with another cat" data-patterns="cat, mat, sat, the"><i class="fas fa-clone me-1"></i> Multiple Patterns</button>
+                            <button class="btn btn-light btn-sm quick-string" data-text="autocomplete example" data-patterns="auto" data-prefix="true"><i class="fas fa-keyboard me-1"></i> Prefix Query</button>
+                        </div>
+                    </div>
+                    <button id="stringRecommendBtn" class="btn btn-info btn-lg w-100"><i class="fas fa-magic me-2"></i>Get ML Recommendation</button>
+                </div>
+            </div>
+
+            <!-- Tree Search Input -->
+            <div id="treeSearchInput" class="card shadow-lg mb-4 border-0 d-none">
+                <div class="card-header bg-danger bg-opacity-10 border-0 py-3">
+                    <div class="d-flex align-items-center">
+                        <div class="icon-circle bg-danger me-3"><i class="fas fa-sitemap text-white"></i></div>
+                        <div><h5 class="mb-0 fw-semibold text-danger">Tree Search</h5><small class="text-muted">Configure tree structure for search recommendation</small></div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold"><i class="fas fa-list-ol me-1"></i> Keys to Insert (comma-separated)</label>
+                        <input type="text" id="treeKeys" class="form-control form-control-lg" placeholder="Example: 5, 3, 7, 1, 9, 4, 6" value="50, 30, 70, 20, 40, 60, 80">
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold"><i class="fas fa-tree me-1"></i> Tree Type</label>
+                        <div class="btn-group w-100" role="group">
+                            <input type="radio" class="btn-check" name="treeType" id="treeBST" value="bst" checked>
+                            <label class="btn btn-outline-danger" for="treeBST"><i class="fas fa-random me-1"></i> BST (Insert Order)</label>
+                            <input type="radio" class="btn-check" name="treeType" id="treeAVL" value="avl">
+                            <label class="btn btn-outline-danger" for="treeAVL"><i class="fas fa-balance-scale me-1"></i> AVL (Self-Balancing)</label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted"><i class="fas fa-magic me-1"></i> Quick Examples:</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button class="btn btn-light btn-sm quick-tree" data-keys="50, 30, 70, 20, 40, 60, 80" data-type="bst"><i class="fas fa-random me-1"></i> Balanced BST</button>
+                            <button class="btn btn-light btn-sm quick-tree" data-keys="1, 2, 3, 4, 5, 6, 7, 8, 9, 10" data-type="bst"><i class="fas fa-arrow-right me-1"></i> Skewed BST</button>
+                            <button class="btn btn-light btn-sm quick-tree" data-keys="1, 2, 3, 4, 5, 6, 7, 8, 9, 10" data-type="avl"><i class="fas fa-balance-scale me-1"></i> AVL Tree</button>
+                        </div>
+                    </div>
+                    <button id="treeRecommendBtn" class="btn btn-danger btn-lg w-100"><i class="fas fa-magic me-2"></i>Get ML Recommendation</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="loadingSpinner" class="text-center py-5 d-none">
+            <div class="spinner-grow text-primary" role="status" style="width: 3rem; height: 3rem;"><span class="visually-hidden">Loading...</span></div>
+            <p class="mt-3 text-muted fw-semibold">Analyzing with ML model...</p>
+        </div>
+
+        <div id="errorAlert" class="alert alert-danger d-none" role="alert">
+            <div class="d-flex align-items-center"><i class="fas fa-exclamation-triangle fa-2x me-3"></i><div><h5 class="mb-1">Error</h5><span id="errorMessage">An error occurred.</span></div></div>
+        </div>
+
+        <div id="resultsSection" class="d-none">
+            <div class="card shadow-lg mb-4 border-0 algorithm-result-card overflow-hidden">
+                <div class="card-body text-center py-5 position-relative">
+                    <div class="result-pattern"></div>
+                    <div class="position-relative">
+                        <div class="trophy-badge mb-3"><i class="fas fa-trophy"></i></div>
+                        <small class="text-uppercase text-white-50 letter-spacing-2">ML Recommended Algorithm</small>
+                        <h2 id="recommendedAlgo" class="display-4 fw-bold text-white mb-3">Loading...</h2>
+                        <div id="confidenceBadge" class="badge bg-white bg-opacity-25 text-white px-3 py-2 fs-6"><i class="fas fa-chart-line me-1"></i> <span id="confidenceValue">0%</span> Confidence</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm mb-4 border-0 explanation-card">
+                <div class="card-header bg-transparent border-0 py-3"><h5 class="mb-0 fw-semibold"><i class="fas fa-lightbulb text-warning me-2"></i>Why This Algorithm?</h5></div>
+                <div class="card-body"><p id="explanation" class="lead mb-0">Loading explanation...</p></div>
+            </div>
+
+            <div class="row g-4 mb-4">
+                <div class="col-lg-6">
+                    <div class="card shadow-sm h-100 border-0">
+                        <div class="card-header bg-transparent border-0 py-3"><h5 class="mb-0 fw-semibold"><i class="fas fa-chart-pie text-info me-2"></i>Input Statistics</h5></div>
+                        <div class="card-body"><div id="inputStatsGrid" class="row g-3"></div></div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="card shadow-sm h-100 border-0">
+                        <div class="card-header bg-transparent border-0 py-3"><h5 class="mb-0 fw-semibold"><i class="fas fa-cogs text-primary me-2"></i>ML Features Extracted</h5></div>
+                        <div class="card-body"><div id="featuresGrid" class="row g-3"></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Failure Mode Analysis Section (Optional, Read-Only) -->
+            <div class="card shadow-sm mb-4 border-0 border-start border-danger border-4">
+                <div class="card-header bg-danger bg-opacity-10 border-0 py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0 fw-semibold text-danger">
+                            <i class="fas fa-exclamation-triangle me-2"></i>Failure Mode Analysis
+                            <span class="badge bg-secondary ms-2">Optional</span>
+                        </h5>
+                        <button id="fmaToggleBtn" class="btn btn-outline-danger btn-sm">
+                            <i class="fas fa-flask me-1"></i> Analyze Constraints
+                        </button>
+                    </div>
+                    <small class="text-muted">See what would happen if correctness constraints were NOT enforced</small>
+                </div>
+                <div id="failureModeSection" class="card-body d-none">
+                    <div id="failureModeContent">
+                        <!-- Content populated by JavaScript -->
+                        <div class="text-center text-muted py-3">
+                            <i class="fas fa-spinner fa-spin me-2"></i> Loading analysis...
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm mb-4 border-0">
+                <div class="card-header bg-transparent border-0 py-3"><h5 class="mb-0 fw-semibold"><i class="fas fa-brain text-purple me-2"></i>ML Decision Reasoning</h5></div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr><th><i class="fas fa-tag me-1"></i> Factor</th><th><i class="fas fa-eye me-1"></i> Observation</th><th><i class="fas fa-bolt me-1"></i> Impact</th><th><i class="fas fa-weight-hanging me-1"></i> Weight</th></tr>
+                            </thead>
+                            <tbody id="reasoningBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 mb-4">
+                <div class="col-lg-6">
+                    <div class="card shadow-sm h-100 border-0">
+                        <div class="card-header bg-transparent border-0 py-3"><h5 class="mb-0 fw-semibold"><i class="fas fa-check-double text-success me-2"></i>Algorithm Validity</h5></div>
+                        <div class="card-body"><div id="validityAnalysis"></div></div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="card shadow-sm h-100 border-0">
+                        <div class="card-header bg-transparent border-0 py-3"><h5 class="mb-0 fw-semibold"><i class="fas fa-chart-bar text-primary me-2"></i>ML Confidence Scores</h5></div>
+                        <div class="card-body"><canvas id="confidenceChartCanvas" height="200"></canvas></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm mb-4 border-0">
+                <div class="card-header bg-transparent border-0 py-3"><h5 class="mb-0 fw-semibold"><i class="fas fa-balance-scale text-info me-2"></i>Feature Importance (Random Forest)</h5></div>
+                <div class="card-body"><div id="featureImportanceChart"></div></div>
+            </div>
+
+            <div class="text-center mb-4"><button id="executeBtn" class="btn btn-lg btn-dark px-5 py-3"><i class="fas fa-play me-2"></i>Execute Algorithm</button></div>
+
+            <div id="executionResult" class="card shadow-lg mb-4 border-0 d-none">
+                <div class="card-header bg-success text-white py-3"><h5 class="mb-0 fw-semibold"><i class="fas fa-check-circle me-2"></i>Execution Result</h5></div>
+                <div class="card-body"><div id="executionContent"></div></div>
+            </div>
+        </div>
+    </main>
+
+    <section id="about" class="py-5 bg-light">
+        <div class="container">
+            <div class="text-center mb-5"><h2 class="display-6 fw-bold">How It Works</h2><p class="lead text-muted">A hybrid ML + theoretical approach</p></div>
+            <div class="row g-4">
+                <div class="col-md-3"><div class="card h-100 border-0 shadow-sm text-center p-4"><div class="icon-circle-lg bg-primary bg-opacity-10 mx-auto mb-3"><i class="fas fa-database fa-2x text-primary"></i></div><h5>1. Raw Input</h5><p class="text-muted mb-0">Accepts arrays or graphs directly</p></div></div>
+                <div class="col-md-3"><div class="card h-100 border-0 shadow-sm text-center p-4"><div class="icon-circle-lg bg-success bg-opacity-10 mx-auto mb-3"><i class="fas fa-cogs fa-2x text-success"></i></div><h5>2. Feature Extraction</h5><p class="text-muted mb-0">Automatic feature computation</p></div></div>
+                <div class="col-md-3"><div class="card h-100 border-0 shadow-sm text-center p-4"><div class="icon-circle-lg bg-warning bg-opacity-10 mx-auto mb-3"><i class="fas fa-shield-alt fa-2x text-warning"></i></div><h5>3. Constraint Check</h5><p class="text-muted mb-0">Enforces correctness rules</p></div></div>
+                <div class="col-md-3"><div class="card h-100 border-0 shadow-sm text-center p-4"><div class="icon-circle-lg bg-danger bg-opacity-10 mx-auto mb-3"><i class="fas fa-brain fa-2x text-danger"></i></div><h5>4. ML Selection</h5><p class="text-muted mb-0">Random Forest prediction</p></div></div>
+            </div>
+        </div>
+    </section>
+
+    <section id="algorithms" class="py-5">
+        <div class="container">
+            <div class="text-center mb-5"><h2 class="display-6 fw-bold">Supported Algorithms</h2><p class="lead text-muted">17 algorithms across 5 domains</p></div>
+            <div class="row g-4">
+                <div class="col-md-4 col-lg">
+                    <div class="card h-100 border-0 shadow-sm">
+                        <div class="card-header bg-primary text-white py-3"><h5 class="mb-0"><i class="fas fa-sort me-2"></i>Sorting</h5></div>
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item d-flex justify-content-between">Insertion Sort<span class="badge bg-primary-subtle text-primary">O(n²)</span></li>
+                            <li class="list-group-item d-flex justify-content-between">Selection Sort<span class="badge bg-primary-subtle text-primary">O(n²)</span></li>
+                            <li class="list-group-item d-flex justify-content-between">Merge Sort<span class="badge bg-success-subtle text-success">O(n log n)</span></li>
+                            <li class="list-group-item d-flex justify-content-between">Quick Sort<span class="badge bg-success-subtle text-success">O(n log n)</span></li>
+                            <li class="list-group-item d-flex justify-content-between">Heap Sort<span class="badge bg-success-subtle text-success">O(n log n)</span></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="col-md-4 col-lg">
+                    <div class="card h-100 border-0 shadow-sm">
+                        <div class="card-header bg-success text-white py-3"><h5 class="mb-0"><i class="fas fa-search me-2"></i>Array Search</h5></div>
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item d-flex justify-content-between">Linear Search<span class="badge bg-secondary-subtle text-secondary">O(n)</span></li>
+                            <li class="list-group-item d-flex justify-content-between">Binary Search<span class="badge bg-success-subtle text-success">O(log n)</span></li>
+                            <li class="list-group-item d-flex justify-content-between">Jump Search<span class="badge bg-info-subtle text-info">O(√n)</span></li>
+                            <li class="list-group-item d-flex justify-content-between">Exponential Search<span class="badge bg-success-subtle text-success">O(log n)</span></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="col-md-4 col-lg">
+                    <div class="card h-100 border-0 shadow-sm">
+                        <div class="card-header bg-warning text-dark py-3"><h5 class="mb-0"><i class="fas fa-project-diagram me-2"></i>Graph Search</h5></div>
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item d-flex justify-content-between">BFS<span class="badge bg-info-subtle text-info">O(V+E)</span></li>
+                            <li class="list-group-item d-flex justify-content-between">Dijkstra<span class="badge bg-warning-subtle text-warning">O((V+E)log V)</span></li>
+                            <li class="list-group-item d-flex justify-content-between">Bellman-Ford<span class="badge bg-danger-subtle text-danger">O(VE)</span></li>
+                            <li class="list-group-item d-flex justify-content-between">A*<span class="badge bg-success-subtle text-success">O(E)</span></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg">
+                    <div class="card h-100 border-0 shadow-sm">
+                        <div class="card-header bg-info text-white py-3"><h5 class="mb-0"><i class="fas fa-font me-2"></i>String Search</h5></div>
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item d-flex justify-content-between">Naive Search<span class="badge bg-secondary-subtle text-secondary">O(nm)</span></li>
+                            <li class="list-group-item d-flex justify-content-between">Trie Search<span class="badge bg-success-subtle text-success">O(m)</span></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg">
+                    <div class="card h-100 border-0 shadow-sm">
+                        <div class="card-header bg-danger text-white py-3"><h5 class="mb-0"><i class="fas fa-sitemap me-2"></i>Tree Search</h5></div>
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item d-flex justify-content-between">BST Search<span class="badge bg-warning-subtle text-warning">O(h)</span></li>
+                            <li class="list-group-item d-flex justify-content-between">Balanced Search<span class="badge bg-success-subtle text-success">O(log n)</span></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="bg-dark text-white py-4">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-6"><h5 class="mb-1"><i class="fas fa-brain me-2"></i>Algorithm Recommender</h5><small class="text-muted">Research-Grade ML Infrastructure</small></div>
+                <div class="col-md-6 text-md-end"><small class="text-muted">Flask + Bootstrap 5 + Chart.js</small></div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
