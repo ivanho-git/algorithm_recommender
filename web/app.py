@@ -152,7 +152,23 @@ def load_models():
         print(f"[ERROR] Error loading models: {e}")
         return False
 
+# =============================================================================
+# LOAD MODELS ON IMPORT (CRITICAL FOR GUNICORN / RENDER)
+# =============================================================================
 
+print("=" * 60)
+print("[INIT] Algorithm Recommendation System - Web Application")
+print("[INIT] Loading ML models...")
+
+try:
+    if load_models():
+        print("[SUCCESS] Models loaded successfully at startup!")
+    else:
+        print("[ERROR] Model loading returned False.")
+except Exception as e:
+    print(f"[FATAL] Exception during model loading: {e}")
+
+print("=" * 60)
 # =============================================================================
 # TASK DETECTION
 # =============================================================================
