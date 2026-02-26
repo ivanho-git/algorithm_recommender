@@ -277,6 +277,65 @@
                 <div class="card-body"><p id="explanation" class="lead mb-0">Loading explanation...</p></div>
             </div>
 
+            <!-- Competitive Analysis Section - NEW -->
+            <div class="card shadow-lg mb-4 border-0 border-start border-info border-4">
+                <div class="card-header bg-info bg-opacity-10 border-0 py-3">
+                    <div class="d-flex align-items-center">
+                        <div class="icon-circle bg-info me-3"><i class="fas fa-chart-bar text-white"></i></div>
+                        <div>
+                            <h5 class="mb-0 fw-semibold text-info"><i class="fas fa-trophy me-2"></i>Competitive Analysis</h5>
+                            <small class="text-muted">See how the recommended algorithm compares to alternatives</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Comparison Table -->
+                    <div class="mb-4">
+                        <h6 class="fw-semibold mb-3"><i class="fas fa-calculator text-primary me-2"></i>Theoretical Work Effort (Estimated Operations)</h6>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle" id="comparisonTable">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th><i class="fas fa-code me-1"></i> Algorithm</th>
+                                        <th><i class="fas fa-cog me-1"></i> Est. Operations</th>
+                                        <th><i class="fas fa-chart-line me-1"></i> Complexity</th>
+                                        <th><i class="fas fa-info-circle me-1"></i> Complexity Class</th>
+                                        <th><i class="fas fa-star me-1"></i> Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="comparisonTableBody">
+                                    <tr><td colspan="5" class="text-center text-muted py-3"><i class="fas fa-spinner fa-spin me-2"></i>Loading comparison data...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Operations Bar Chart -->
+                    <div class="mb-4">
+                        <h6 class="fw-semibold mb-3"><i class="fas fa-chart-bar text-success me-2"></i>Work Effort Visualization</h6>
+                        <div id="operationsChartContainer">
+                            <canvas id="operationsChartCanvas" height="150"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Live Benchmark Results (if available) -->
+                    <div id="benchmarkSection" class="d-none">
+                        <hr class="my-4">
+                        <h6 class="fw-semibold mb-3"><i class="fas fa-stopwatch text-danger me-2"></i>Live Benchmark Results (Shadow Mode)</h6>
+                        <div class="alert alert-light border mb-3">
+                            <i class="fas fa-info-circle text-info me-2"></i>
+                            <small>These algorithms were executed in "shadow mode" to measure actual performance on your input.</small>
+                        </div>
+                        <div class="row g-3" id="benchmarkCards"></div>
+                        <div id="speedupBadge" class="mt-3 text-center d-none">
+                            <span class="badge bg-success bg-opacity-75 fs-6 px-4 py-2">
+                                <i class="fas fa-bolt me-2"></i><span id="speedupText">Loading...</span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div class="row g-4 mb-4">
                 <div class="col-lg-6">
                     <div class="card shadow-sm h-100 border-0">

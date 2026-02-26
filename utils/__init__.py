@@ -12,6 +12,13 @@ Version: 1.0.0
 from .timing import Timer, benchmark_function
 from .statistics import compute_statistics, normalize_features
 from .validation import validate_array, validate_graph
+from .performance_analyzer import (
+    PerformanceAnalyzer,
+    ALGORITHM_METADATA,
+    estimate_operations,
+    CompetitiveAnalysis,
+    BenchmarkResult
+)
 
 __all__ = [
     'Timer',
@@ -19,5 +26,10 @@ __all__ = [
     'compute_statistics',
     'normalize_features',
     'validate_array',
-    'validate_graph'
+    'validate_graph',
+    'PerformanceAnalyzer',
+    'ALGORITHM_METADATA',
+    'estimate_operations',
+    'CompetitiveAnalysis',
+    'BenchmarkResult'
 ]

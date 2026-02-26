@@ -1,16 +1,43 @@
 /**
- * Algorithm Recommender System - Frontend JavaScript
+ * Algorithm Recommender System - Premium Frontend JavaScript
+ * Enhanced with modern animations and interactions
  */
 
 let currentTask = 'unknown';
 let currentResult = null;
 let confidenceChart = null;
+let operationsChart = null;
 
 // Wait for DOM to load
 document.addEventListener('DOMContentLoaded', function() {
     console.log('Algorithm Recommender System initialized');
     initializeEventListeners();
+    initializeAnimations();
 });
+
+function initializeAnimations() {
+    // Add entrance animations to cards
+    const cards = document.querySelectorAll('.card');
+    cards.forEach((card, index) => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(20px)';
+        setTimeout(() => {
+            card.style.transition = 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)';
+            card.style.opacity = '1';
+            card.style.transform = 'translateY(0)';
+        }, index * 100);
+    });
+
+    // Add parallax effect to hero section
+    const hero = document.querySelector('.hero-section');
+    if (hero) {
+        document.addEventListener('mousemove', (e) => {
+            const x = (e.clientX / window.innerWidth - 0.5) * 20;
+            const y = (e.clientY / window.innerHeight - 0.5) * 20;
+            hero.style.transform = `translate(${x}px, ${y}px)`;
+        });
+    }
+}
 
 function initializeEventListeners() {
     const elements = getElements();
@@ -33,9 +60,10 @@ function initializeEventListeners() {
         }
     });
 
-    // Example buttons
+    // Example buttons with ripple effect
     document.querySelectorAll('.example-btn').forEach(btn => {
-        btn.addEventListener('click', function() {
+        btn.addEventListener('click', function(e) {
+            createRipple(e, this);
             const examples = {
                 sort: "I need to sort an array of integers in ascending order efficiently.",
                 search: "I want to search for a specific element in an array and find its position.",
@@ -51,41 +79,63 @@ function initializeEventListeners() {
     // Quick array buttons for sorting
     document.querySelectorAll('.quick-array').forEach(btn => {
         btn.addEventListener('click', function() {
-            document.getElementById('sortingArray').value = this.dataset.array;
+            const input = document.getElementById('sortingArray');
+            input.value = this.dataset.array;
+            input.focus();
+            // Add visual feedback
+            input.classList.add('flash-success');
+            setTimeout(() => input.classList.remove('flash-success'), 500);
         });
     });
 
     // Quick array buttons for search
     document.querySelectorAll('.quick-search-array').forEach(btn => {
         btn.addEventListener('click', function() {
-            document.getElementById('searchArray').value = this.dataset.array;
+            const input = document.getElementById('searchArray');
+            input.value = this.dataset.array;
+            input.focus();
+            input.classList.add('flash-success');
+            setTimeout(() => input.classList.remove('flash-success'), 500);
         });
     });
 
-    // Recommendation buttons
-    document.getElementById('sortingRecommendBtn').addEventListener('click', function() {
+    // Recommendation buttons with loading animation
+    document.getElementById('sortingRecommendBtn').addEventListener('click', async function(e) {
+        createRipple(e, this);
         const arr = document.getElementById('sortingArray').value;
         if (!arr.trim()) {
             showError('Please enter an array');
             return;
         }
-        getRecommendation('sorting', { array: arr });
+        this.disabled = true;
+        this.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Analyzing...';
+        await getRecommendation('sorting', { array: arr });
+        this.disabled = false;
+        this.innerHTML = '<i class="fas fa-magic me-2"></i>Get ML Recommendation';
     });
 
-    document.getElementById('searchRecommendBtn').addEventListener('click', function() {
+    document.getElementById('searchRecommendBtn').addEventListener('click', async function(e) {
+        createRipple(e, this);
         const arr = document.getElementById('searchArray').value;
         if (!arr.trim()) {
             showError('Please enter an array');
             return;
         }
-        getRecommendation('array_search', {
+        this.disabled = true;
+        this.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Analyzing...';
+        await getRecommendation('array_search', {
             array: arr,
             target: parseFloat(document.getElementById('searchTarget').value)
         });
+        this.disabled = false;
+        this.innerHTML = '<i class="fas fa-magic me-2"></i>Get ML Recommendation';
     });
 
-    document.getElementById('graphRecommendBtn').addEventListener('click', function() {
-        getRecommendation('graph_search', {
+    document.getElementById('graphRecommendBtn').addEventListener('click', async function(e) {
+        createRipple(e, this);
+        this.disabled = true;
+        this.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Analyzing...';
+        await getRecommendation('graph_search', {
             num_nodes: parseInt(document.getElementById('numNodes').value),
             is_weighted: document.getElementById('isWeighted').checked,
             has_negative: document.getElementById('hasNegative').checked,
@@ -94,12 +144,15 @@ function initializeEventListeners() {
             start: parseInt(document.getElementById('startNode').value),
             goal: parseInt(document.getElementById('goalNode').value)
         });
+        this.disabled = false;
+        this.innerHTML = '<i class="fas fa-magic me-2"></i>Get ML Recommendation';
     });
 
     // String Search recommendation button
     const stringRecommendBtn = document.getElementById('stringRecommendBtn');
     if (stringRecommendBtn) {
-        stringRecommendBtn.addEventListener('click', function() {
+        stringRecommendBtn.addEventListener('click', async function(e) {
+            createRipple(e, this);
             const text = document.getElementById('stringText').value;
             const patternsStr = document.getElementById('stringPatterns').value;
             const isPrefix = document.getElementById('isPrefixQuery').checked;
@@ -114,14 +167,19 @@ function initializeEventListeners() {
             }
 
             const patterns = patternsStr.split(',').map(p => p.trim()).filter(p => p);
-            getRecommendation('string_search', { text, patterns, is_prefix_query: isPrefix });
+            this.disabled = true;
+            this.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Analyzing...';
+            await getRecommendation('string_search', { text, patterns, is_prefix_query: isPrefix });
+            this.disabled = false;
+            this.innerHTML = '<i class="fas fa-magic me-2"></i>Get ML Recommendation';
         });
     }
 
     // Tree Search recommendation button
     const treeRecommendBtn = document.getElementById('treeRecommendBtn');
     if (treeRecommendBtn) {
-        treeRecommendBtn.addEventListener('click', function() {
+        treeRecommendBtn.addEventListener('click', async function(e) {
+            createRipple(e, this);
             const keysStr = document.getElementById('treeKeys').value;
             const treeType = document.querySelector('input[name="treeType"]:checked').value;
 
@@ -135,7 +193,11 @@ function initializeEventListeners() {
                 showError('Please enter at least 2 valid numbers');
                 return;
             }
-            getRecommendation('tree_search', { keys, tree_type: treeType });
+            this.disabled = true;
+            this.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Analyzing...';
+            await getRecommendation('tree_search', { keys, tree_type: treeType });
+            this.disabled = false;
+            this.innerHTML = '<i class="fas fa-magic me-2"></i>Get ML Recommendation';
         });
     }
 
@@ -161,14 +223,23 @@ function initializeEventListeners() {
         });
     });
 
-    // Range sliders
+    // Range sliders with smooth updates
     document.getElementById('numNodes').addEventListener('input', function(e) {
-        document.getElementById('numNodesValue').textContent = e.target.value;
-        document.getElementById('goalNode').max = e.target.value - 1;
+        const value = e.target.value;
+        document.getElementById('numNodesValue').textContent = value;
+        document.getElementById('goalNode').max = value - 1;
+        // Animate the value change
+        const badge = document.getElementById('numNodesValue').parentElement;
+        badge.style.transform = 'scale(1.2)';
+        setTimeout(() => badge.style.transform = 'scale(1)', 200);
     });
 
     document.getElementById('edgeDensity').addEventListener('input', function(e) {
-        document.getElementById('edgeDensityValue').textContent = e.target.value;
+        const value = e.target.value;
+        document.getElementById('edgeDensityValue').textContent = value;
+        const badge = document.getElementById('edgeDensityValue').parentElement;
+        badge.style.transform = 'scale(1.2)';
+        setTimeout(() => badge.style.transform = 'scale(1)', 200);
     });
 
     // Weighted checkbox controls negative weights
@@ -182,8 +253,9 @@ function initializeEventListeners() {
         }
     });
 
-    // Execute button
-    document.getElementById('executeBtn').addEventListener('click', function() {
+    // Execute button with enhanced animation
+    document.getElementById('executeBtn').addEventListener('click', async function(e) {
+        createRipple(e, this);
         if (!currentResult) return;
 
         let data = {};
@@ -205,7 +277,11 @@ function initializeEventListeners() {
                 goal: parseInt(document.getElementById('goalNode').value)
             };
         }
-        executeAlgorithm(currentTask, data);
+        this.disabled = true;
+        this.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Executing...';
+        await executeAlgorithm(currentTask, data);
+        this.disabled = false;
+        this.innerHTML = '<i class="fas fa-play me-2"></i>Execute Algorithm';
     });
 
     // Enter key support
@@ -225,6 +301,53 @@ function initializeEventListeners() {
         });
     }
 }
+
+// Create ripple effect for buttons
+function createRipple(event, button) {
+    const ripple = document.createElement('span');
+    const rect = button.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    const x = event.clientX - rect.left - size / 2;
+    const y = event.clientY - rect.top - size / 2;
+    
+    ripple.style.cssText = `
+        position: absolute;
+        width: ${size}px;
+        height: ${size}px;
+        left: ${x}px;
+        top: ${y}px;
+        background: rgba(255, 255, 255, 0.3);
+        border-radius: 50%;
+        transform: scale(0);
+        animation: ripple-animation 0.6s ease-out;
+        pointer-events: none;
+    `;
+    
+    button.style.position = 'relative';
+    button.style.overflow = 'hidden';
+    button.appendChild(ripple);
+    
+    setTimeout(() => ripple.remove(), 600);
+}
+
+// Add ripple animation to styles
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes ripple-animation {
+        to {
+            transform: scale(2);
+            opacity: 0;
+        }
+    }
+    .flash-success {
+        animation: flash-success 0.5s ease;
+    }
+    @keyframes flash-success {
+        0%, 100% { border-color: rgba(0,0,0,0.08); }
+        50% { border-color: #11998e; box-shadow: 0 0 0 4px rgba(17, 153, 142, 0.2); }
+    }
+`;
+document.head.appendChild(style);
 
 function getElements() {
     return {
@@ -304,6 +427,11 @@ function showTaskDetection(task, confidence = null, reasoning = null) {
     }
 
     elements.taskDetection.classList.remove('d-none');
+    
+    // Add entrance animation
+    elements.taskDetection.style.animation = 'none';
+    elements.taskDetection.offsetHeight; // Trigger reflow
+    elements.taskDetection.style.animation = 'fadeInUp 0.5s ease';
 }
 
 function hideTaskDetection() {
@@ -410,8 +538,9 @@ function displayResults(task, result) {
     elements.resultsSection.classList.remove('d-none');
     document.getElementById('executionResult').classList.add('d-none');
 
-    // Algorithm name and confidence
-    document.getElementById('recommendedAlgo').textContent = result.algorithm_display || result.algorithm.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+    // Algorithm name and confidence with typewriter effect
+    const algoName = result.algorithm_display || result.algorithm.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+    typeWriterEffect('recommendedAlgo', algoName);
 
     const topConfidence = result.probabilities ? Math.max(...Object.values(result.probabilities)) * 100 : 0;
     document.getElementById('confidenceValue').textContent = `${topConfidence.toFixed(1)}%`;
@@ -436,8 +565,31 @@ function displayResults(task, result) {
     // Display feature importance
     displayFeatureImportance(result.feature_importance || {});
 
-    // Scroll to results
-    elements.resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // Display competitive analysis
+    displayCompetitiveAnalysis(result.comparison_table || [], result.benchmark_results, result.relative_speedup);
+
+    // Scroll to results with smooth animation
+    setTimeout(() => {
+        elements.resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+}
+
+// Typewriter effect for algorithm name
+function typeWriterEffect(elementId, text) {
+    const element = document.getElementById(elementId);
+    element.textContent = '';
+    let i = 0;
+    const speed = 50;
+    
+    function type() {
+        if (i < text.length) {
+            element.textContent += text.charAt(i);
+            i++;
+            setTimeout(type, speed);
+        }
+    }
+    
+    type();
 }
 
 function displayFeatures(features) {
@@ -580,6 +732,10 @@ function displayConfidenceChart(probabilities) {
                     max: 100,
                     ticks: { callback: v => v + '%' }
                 }
+            },
+            animation: {
+                duration: 1000,
+                easing: 'easeOutQuart'
             }
         }
     });
@@ -597,21 +753,244 @@ function displayFeatureImportance(importance) {
     const sorted = Object.entries(importance).sort((a, b) => b[1] - a[1]).slice(0, 10);
     const maxVal = Math.max(...sorted.map(x => x[1]));
 
-    for (const [feature, value] of sorted) {
+    sorted.forEach(([feature, value], index) => {
         const pct = (value / maxVal * 100).toFixed(0);
         const bar = document.createElement('div');
         bar.className = 'mb-2';
+        bar.style.animation = 'fadeInLeft 0.5s ease';
+        bar.style.animationDelay = `${index * 0.1}s`;
+        bar.style.animationFillMode = 'both';
         bar.innerHTML = `
             <div class="d-flex justify-content-between mb-1">
                 <small>${feature.replace(/_/g, ' ')}</small>
                 <small>${(value * 100).toFixed(1)}%</small>
             </div>
             <div class="progress" style="height: 8px;">
-                <div class="progress-bar bg-info" style="width: ${pct}%"></div>
+                <div class="progress-bar bg-info" style="width: 0%; transition: width 1s ease ${index * 0.1}s;" data-width="${pct}%"></div>
             </div>
         `;
         container.appendChild(bar);
+    });
+    
+    // Animate progress bars
+    setTimeout(() => {
+        container.querySelectorAll('.progress-bar').forEach(bar => {
+            bar.style.width = bar.dataset.width;
+        });
+    }, 100);
+}
+
+function displayCompetitiveAnalysis(comparisonTable, benchmarkResults, relativeSpeedup) {
+    const tbody = document.getElementById('comparisonTableBody');
+    const benchmarkSection = document.getElementById('benchmarkSection');
+    const benchmarkCards = document.getElementById('benchmarkCards');
+    const speedupBadge = document.getElementById('speedupBadge');
+    const speedupText = document.getElementById('speedupText');
+
+    // Clear previous data
+    if (tbody) tbody.innerHTML = '';
+    if (benchmarkCards) benchmarkCards.innerHTML = '';
+
+    // Handle empty comparison table
+    if (!comparisonTable || comparisonTable.length === 0) {
+        if (tbody) {
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">No comparison data available</td></tr>';
+        }
+        if (benchmarkSection) benchmarkSection.classList.add('d-none');
+        return;
     }
+
+    // Populate comparison table
+    const maxOps = Math.max(...comparisonTable.map(c => c.est_ops));
+
+    comparisonTable.forEach((item, index) => {
+        const tr = document.createElement('tr');
+        tr.style.animation = 'fadeInUp 0.5s ease';
+        tr.style.animationDelay = `${index * 0.1}s`;
+        tr.style.animationFillMode = 'both';
+        
+        const algoDisplay = item.algorithm.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        const isSelected = item.is_selected;
+        const opsPercent = (item.est_ops / maxOps * 100).toFixed(0);
+
+        // Determine row styling
+        if (isSelected) {
+            tr.className = 'table-success';
+        }
+
+        // Format complexity
+        let complexityHtml = item.complexity || 'N/A';
+        complexityHtml = complexityHtml
+            .replace(/\$O\((.*?)\)\$/g, '<code class="bg-light px-2 py-1 rounded">O($1)</code>')
+            .replace(/\\log/g, 'log')
+            .replace(/\\sqrt\{n\}/g, '√n')
+            .replace(/\^2/g, '²');
+
+        tr.innerHTML = `
+            <td>
+                <strong>${algoDisplay}</strong>
+                ${isSelected ? '<span class="badge bg-success ms-2"><i class="fas fa-check me-1"></i>SELECTED</span>' : ''}
+            </td>
+            <td>
+                <div class="d-flex align-items-center">
+                    <span class="me-2 fw-semibold">${item.est_ops.toLocaleString()}</span>
+                    <div class="progress flex-grow-1" style="height: 6px; max-width: 100px;">
+                        <div class="progress-bar ${isSelected ? 'bg-success' : 'bg-secondary'}" style="width: ${opsPercent}%"></div>
+                    </div>
+                </div>
+            </td>
+            <td>${complexityHtml}</td>
+            <td><span class="badge bg-${getComplexityColor(item.complexity_class)}-subtle text-${getComplexityColor(item.complexity_class)}">${item.complexity_class || 'Unknown'}</span></td>
+            <td>
+                ${isSelected
+                    ? '<span class="badge bg-success"><i class="fas fa-trophy me-1"></i>Best Choice</span>'
+                    : '<span class="badge bg-secondary">Alternative</span>'}
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+
+    // Create operations bar chart
+    displayOperationsChart(comparisonTable);
+
+    // Display benchmark results if available
+    if (benchmarkResults && benchmarkResults.length > 0) {
+        benchmarkSection.classList.remove('d-none');
+
+        benchmarkResults.forEach((result, index) => {
+            const algoDisplay = result.algorithm.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+            const isSelected = result.is_selected;
+            const timeMs = (result.execution_time_ns / 1000000).toFixed(4);
+            const timeUs = (result.execution_time_ns / 1000).toFixed(2);
+
+            const card = document.createElement('div');
+            card.className = 'col-md-4';
+            card.style.animation = 'scaleIn 0.5s ease';
+            card.style.animationDelay = `${index * 0.1}s`;
+            card.style.animationFillMode = 'both';
+            card.innerHTML = `
+                <div class="card h-100 ${isSelected ? 'border-success border-2' : 'border-light'}">
+                    <div class="card-body text-center">
+                        <h6 class="card-title ${isSelected ? 'text-success' : ''}">${algoDisplay}</h6>
+                        <h3 class="mb-1 ${isSelected ? 'text-success' : 'text-dark'}">${timeUs} μs</h3>
+                        <small class="text-muted">${result.execution_time_ns.toLocaleString()} ns</small>
+                        ${isSelected ? '<div class="mt-2"><span class="badge bg-success">RECOMMENDED</span></div>' : ''}
+                        ${index === 0 && !isSelected ? '<div class="mt-2"><span class="badge bg-warning text-dark">FASTEST</span></div>' : ''}
+                    </div>
+                </div>
+            `;
+            benchmarkCards.appendChild(card);
+        });
+
+        // Show relative speedup
+        if (relativeSpeedup) {
+            speedupBadge.classList.remove('d-none');
+            speedupText.textContent = relativeSpeedup;
+
+            // Change color based on whether recommended was faster or slower
+            const badge = speedupBadge.querySelector('.badge');
+            if (relativeSpeedup.includes('Runner-up was')) {
+                badge.className = 'badge bg-warning text-dark fs-6 px-4 py-2';
+            } else {
+                badge.className = 'badge bg-success fs-6 px-4 py-2';
+            }
+        } else {
+            speedupBadge.classList.add('d-none');
+        }
+    } else {
+        benchmarkSection.classList.add('d-none');
+    }
+}
+
+function getComplexityColor(complexityClass) {
+    const colors = {
+        'Constant': 'success',
+        'Logarithmic': 'success',
+        'Sublinear': 'info',
+        'Linear': 'primary',
+        'Linearithmic': 'warning',
+        'Quadratic': 'danger',
+        'Polynomial': 'danger',
+        'Exponential': 'danger'
+    };
+    return colors[complexityClass] || 'secondary';
+}
+
+function displayOperationsChart(comparisonTable) {
+    const canvas = document.getElementById('operationsChartCanvas');
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+
+    if (operationsChart) {
+        operationsChart.destroy();
+    }
+
+    if (!comparisonTable || comparisonTable.length === 0) {
+        return;
+    }
+
+    const labels = comparisonTable.map(c => c.algorithm.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()));
+    const data = comparisonTable.map(c => c.est_ops);
+    const backgroundColors = comparisonTable.map(c => c.is_selected ? '#198754' : '#6c757d');
+    const borderColors = comparisonTable.map(c => c.is_selected ? '#146c43' : '#565e64');
+
+    operationsChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Estimated Operations',
+                data: data,
+                backgroundColor: backgroundColors,
+                borderColor: borderColors,
+                borderWidth: 1,
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { display: false },
+                title: {
+                    display: true,
+                    text: 'Estimated Operations (Lower is Better)',
+                    font: { size: 14, weight: 'bold' }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return `${context.parsed.y.toLocaleString()} operations`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Operations'
+                    },
+                    ticks: {
+                        callback: function(value) {
+                            return value.toLocaleString();
+                        }
+                    }
+                },
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Algorithm'
+                    }
+                }
+            },
+            animation: {
+                duration: 1000,
+                easing: 'easeOutQuart'
+            }
+        }
+    });
 }
 
 function displayExecutionResult(task, result) {
@@ -681,16 +1060,29 @@ function showError(message) {
     document.getElementById('errorMessage').textContent = message;
     alert.classList.remove('d-none');
     document.getElementById('resultsSection').classList.add('d-none');
+    
+    // Add shake animation to error
+    alert.style.animation = 'shake 0.5s ease';
+    setTimeout(() => {
+        alert.style.animation = '';
+    }, 500);
 }
+
+// Add shake animation
+const shakeStyle = document.createElement('style');
+shakeStyle.textContent = `
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+        20%, 40%, 60%, 80% { transform: translateX(5px); }
+    }
+`;
+document.head.appendChild(shakeStyle);
 
 function hideError() {
     document.getElementById('errorAlert').classList.add('d-none');
 }
 
-/**
- * Failure Mode Analysis - Shows what would happen without correctness constraints
- * This is an optional, read-only educational feature.
- */
 async function fetchFailureModeAnalysis() {
     const section = document.getElementById('failureModeSection');
     const content = document.getElementById('failureModeContent');
@@ -774,9 +1166,6 @@ async function fetchFailureModeAnalysis() {
     }
 }
 
-/**
- * Renders the Failure Mode Analysis results
- */
 function renderFailureModeAnalysis(container, result) {
     const formatAlgo = (algo) => (algo || 'N/A').replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
 

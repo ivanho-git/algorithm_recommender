@@ -66,6 +66,13 @@ try:
 except ImportError:
     STRUCTURE_INFERENCE_AVAILABLE = False
 
+# Import performance analyzer
+try:
+    from utils.performance_analyzer import PerformanceAnalyzer, ALGORITHM_METADATA, estimate_operations
+    PERFORMANCE_ANALYZER_AVAILABLE = True
+except ImportError:
+    PERFORMANCE_ANALYZER_AVAILABLE = False
+
 # Initialize Flask app
 app = Flask(__name__,
             template_folder='templates',
@@ -78,13 +85,15 @@ graph_search_recommender = None
 string_search_recommender = None
 tree_search_recommender = None
 structure_inference = None
+performance_analyzer = None
 models_loaded = False
 
 
 def load_models():
     """Load all ML models on startup."""
     global sorting_recommender, array_search_recommender, graph_search_recommender
-    global string_search_recommender, tree_search_recommender, structure_inference, models_loaded
+    global string_search_recommender, tree_search_recommender, structure_inference
+    global performance_analyzer, models_loaded
 
     if models_loaded:
         return True
@@ -111,9 +120,9 @@ def load_models():
                 string_search_path = os.path.join(models_dir, 'string_search_model.pkl')
                 if os.path.exists(string_search_path):
                     string_search_recommender.load_model(models_dir=models_dir)
-                    print("  ✓ String search model loaded")
+                    print("  [OK] String search model loaded")
             except Exception as e:
-                print(f"  ⚠ String search model not loaded: {e}")
+                print(f"  [WARN] String search model not loaded: {e}")
 
         # Load optional tree search model
         if TREE_SEARCH_AVAILABLE:
@@ -122,20 +131,25 @@ def load_models():
                 tree_search_path = os.path.join(models_dir, 'tree_search_model.pkl')
                 if os.path.exists(tree_search_path):
                     tree_search_recommender.load_model(models_dir=models_dir)
-                    print("  ✓ Tree search model loaded")
+                    print("  [OK] Tree search model loaded")
             except Exception as e:
-                print(f"  ⚠ Tree search model not loaded: {e}")
+                print(f"  [WARN] Tree search model not loaded: {e}")
 
         # Initialize structure inference
         if STRUCTURE_INFERENCE_AVAILABLE:
             structure_inference = StructureInference()
 
+        # Initialize performance analyzer
+        if PERFORMANCE_ANALYZER_AVAILABLE:
+            performance_analyzer = PerformanceAnalyzer()
+            print("  [OK] Performance analyzer initialized")
+
         models_loaded = True
-        print("✅ All models loaded successfully!")
+        print("[SUCCESS] All models loaded successfully!")
         return True
 
     except Exception as e:
-        print(f"❌ Error loading models: {e}")
+        print(f"[ERROR] Error loading models: {e}")
         return False
 
 
@@ -713,6 +727,24 @@ def api_recommend_sorting():
         # Generate detailed reasoning
         reasoning = generate_sorting_reasoning(features, result['algorithm'], result.get('probabilities', {}))
 
+        # Generate competitive analysis
+        comparison_table = []
+        benchmark_results = None
+        relative_speedup = None
+
+        if PERFORMANCE_ANALYZER_AVAILABLE and performance_analyzer:
+            valid_algos = list(SORTING_ALGORITHMS.keys())
+            analysis = performance_analyzer.run_competitive_benchmark(
+                task_type='sorting',
+                selected_algo=result['algorithm'],
+                valid_algos=valid_algos,
+                input_data=arr,
+                algorithm_funcs=SORTING_ALGORITHMS
+            )
+            comparison_table = analysis.comparison_table
+            benchmark_results = analysis.benchmark_results
+            relative_speedup = analysis.relative_speedup
+
         return jsonify({
             'success': True,
             'algorithm': result['algorithm'],
@@ -724,7 +756,10 @@ def api_recommend_sorting():
             'valid_algorithms': list(SORTING_ALGORITHMS.keys()),
             'feature_importance': feature_importance,
             'detailed_reasoning': reasoning,
-            'array_stats': compute_array_stats(arr)
+            'array_stats': compute_array_stats(arr),
+            'comparison_table': comparison_table,
+            'benchmark_results': benchmark_results,
+            'relative_speedup': relative_speedup
         })
 
     except Exception as e:
@@ -763,6 +798,25 @@ def api_recommend_array_search():
         # Generate detailed reasoning
         reasoning = generate_search_reasoning(features, result['algorithm'], result.get('valid_algorithms', []))
 
+        # Generate competitive analysis
+        comparison_table = []
+        benchmark_results = None
+        relative_speedup = None
+
+        if PERFORMANCE_ANALYZER_AVAILABLE and performance_analyzer:
+            valid_algos = result.get('valid_algorithms', ['linear_search'])
+            analysis = performance_analyzer.run_competitive_benchmark(
+                task_type='array_search',
+                selected_algo=result['algorithm'],
+                valid_algos=valid_algos,
+                input_data=arr,
+                algorithm_funcs=ARRAY_SEARCH_ALGORITHMS,
+                target=target
+            )
+            comparison_table = analysis.comparison_table
+            benchmark_results = analysis.benchmark_results
+            relative_speedup = analysis.relative_speedup
+
         return jsonify({
             'success': True,
             'algorithm': result['algorithm'],
@@ -776,7 +830,10 @@ def api_recommend_array_search():
             'feature_importance': feature_importance,
             'detailed_reasoning': reasoning,
             'array_stats': compute_array_stats(arr),
-            'constraint_analysis': analyze_search_constraints(features)
+            'constraint_analysis': analyze_search_constraints(features),
+            'comparison_table': comparison_table,
+            'benchmark_results': benchmark_results,
+            'relative_speedup': relative_speedup
         })
 
     except Exception as e:
@@ -833,6 +890,27 @@ def api_recommend_graph_search():
         # Compute graph stats
         graph_stats = compute_graph_stats(graph, is_weighted, has_negative)
 
+        # Generate competitive analysis
+        comparison_table = []
+        benchmark_results = None
+        relative_speedup = None
+
+        if PERFORMANCE_ANALYZER_AVAILABLE and performance_analyzer:
+            valid_algos = result.get('valid_algorithms', [])
+            if valid_algos:
+                analysis = performance_analyzer.run_competitive_benchmark(
+                    task_type='graph_search',
+                    selected_algo=result['algorithm'],
+                    valid_algos=valid_algos,
+                    input_data=graph,
+                    algorithm_funcs=GRAPH_SEARCH_ALGORITHMS,
+                    start_node=0,
+                    goal_node=num_nodes - 1
+                )
+                comparison_table = analysis.comparison_table
+                benchmark_results = analysis.benchmark_results
+                relative_speedup = analysis.relative_speedup
+
         return jsonify({
             'success': True,
             'algorithm': result['algorithm'],
@@ -847,7 +925,10 @@ def api_recommend_graph_search():
             'feature_importance': feature_importance,
             'detailed_reasoning': reasoning,
             'graph_stats': graph_stats,
-            'constraint_analysis': analyze_graph_constraints(features)
+            'constraint_analysis': analyze_graph_constraints(features),
+            'comparison_table': comparison_table,
+            'benchmark_results': benchmark_results,
+            'relative_speedup': relative_speedup
         })
 
     except Exception as e:
@@ -1297,6 +1378,250 @@ def api_algorithms():
     return jsonify(result)
 
 
+@app.route('/api/algorithm-metadata', methods=['GET'])
+def api_algorithm_metadata():
+    """
+    Get complexity metadata for all algorithms.
+
+    Returns LaTeX-formatted Big O notations and complexity classes.
+    """
+    if not PERFORMANCE_ANALYZER_AVAILABLE:
+        return jsonify({'error': 'Performance analyzer not available'}), 500
+
+    return jsonify({
+        'success': True,
+        'algorithms': ALGORITHM_METADATA
+    })
+
+
+@app.route('/api/algorithm-metadata/<algorithm_name>', methods=['GET'])
+def api_algorithm_metadata_single(algorithm_name: str):
+    """
+    Get complexity metadata for a specific algorithm.
+
+    Args:
+        algorithm_name: Name of the algorithm (e.g., 'quick_sort', 'binary_search')
+
+    Returns LaTeX-formatted Big O notations and complexity classes.
+    """
+    if not PERFORMANCE_ANALYZER_AVAILABLE:
+        return jsonify({'error': 'Performance analyzer not available'}), 500
+
+    metadata = ALGORITHM_METADATA.get(algorithm_name)
+    if not metadata:
+        return jsonify({'error': f'Algorithm not found: {algorithm_name}'}), 404
+
+    return jsonify({
+        'success': True,
+        'algorithm': algorithm_name,
+        'metadata': metadata
+    })
+
+
+@app.route('/api/estimate-operations', methods=['POST'])
+def api_estimate_operations():
+    """
+    Estimate the number of operations for an algorithm given input size.
+
+    Request body:
+    {
+        "algorithm": "quick_sort",
+        "input_size": 1000
+    }
+
+    Returns estimated operation count based on Big O complexity.
+    """
+    if not PERFORMANCE_ANALYZER_AVAILABLE:
+        return jsonify({'error': 'Performance analyzer not available'}), 500
+
+    data = request.get_json()
+    algorithm = data.get('algorithm', '')
+    input_size = data.get('input_size', 100)
+
+    if not algorithm:
+        return jsonify({'error': 'Algorithm name is required'}), 400
+
+    try:
+        ops = estimate_operations(algorithm, input_data=list(range(input_size)))
+        metadata = ALGORITHM_METADATA.get(algorithm, {})
+
+        return jsonify({
+            'success': True,
+            'algorithm': algorithm,
+            'input_size': input_size,
+            'estimated_operations': ops,
+            'complexity': metadata.get('big_o_notation', r'$O(?)$'),
+            'complexity_class': metadata.get('complexity_class', 'Unknown')
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/competitive-analysis', methods=['POST'])
+def api_competitive_analysis():
+    """
+    Run competitive analysis comparing selected algorithm against alternatives.
+
+    This is the main endpoint for the "Competitive Analysis" feature.
+
+    Request body:
+    {
+        "task": "sorting" | "array_search" | "graph_search",
+        "data": {
+            "array": "5, 2, 8, 1, 9"  // for sorting/array_search
+            // OR
+            "num_nodes": 10,           // for graph_search
+            "is_weighted": true,
+            "has_negative": false,
+            "density": 0.3
+        },
+        "target": 5  // optional, for array_search
+    }
+
+    Returns:
+    {
+        "comparison_table": [
+            {"algorithm": "quick_sort", "est_ops": 1200, "complexity": "$O(n \\log n)$", "is_selected": true},
+            {"algorithm": "insertion_sort", "est_ops": 10000, "complexity": "$O(n^2)$", "is_selected": false}
+        ],
+        "benchmark_results": [...],
+        "relative_speedup": "Recommended algorithm was 4.2x faster than the runner-up"
+    }
+    """
+    if not models_loaded:
+        return jsonify({'error': 'Models not loaded'}), 500
+
+    if not PERFORMANCE_ANALYZER_AVAILABLE:
+        return jsonify({'error': 'Performance analyzer not available'}), 500
+
+    data = request.get_json()
+    task = data.get('task', 'sorting')
+    input_data = data.get('data', {})
+    target = data.get('target', 0)
+
+    try:
+        if task == 'sorting':
+            array_str = input_data.get('array', '5, 2, 8, 1, 9')
+            arr, error = parse_array(array_str)
+            if error:
+                return jsonify({'error': error}), 400
+
+            # Get recommendation first
+            result = sorting_recommender.recommend(arr, return_probabilities=True)
+            valid_algos = list(SORTING_ALGORITHMS.keys())
+
+            # Run competitive analysis
+            analysis = performance_analyzer.run_competitive_benchmark(
+                task_type='sorting',
+                selected_algo=result['algorithm'],
+                valid_algos=valid_algos,
+                input_data=arr,
+                algorithm_funcs=SORTING_ALGORITHMS
+            )
+
+            return jsonify({
+                'success': True,
+                'task': task,
+                'selected_algorithm': result['algorithm'],
+                'comparison_table': analysis.comparison_table,
+                'benchmark_results': analysis.benchmark_results,
+                'relative_speedup': analysis.relative_speedup,
+                'fastest_algorithm': analysis.fastest_algorithm,
+                'input_size': len(arr)
+            })
+
+        elif task == 'array_search':
+            array_str = input_data.get('array', '1, 2, 3, 4, 5')
+            arr, error = parse_array(array_str)
+            if error:
+                return jsonify({'error': error}), 400
+
+            # Get recommendation first
+            result = array_search_recommender.recommend(arr, return_probabilities=True)
+            valid_algos = result.get('valid_algorithms', ['linear_search'])
+
+            # Run competitive analysis
+            analysis = performance_analyzer.run_competitive_benchmark(
+                task_type='array_search',
+                selected_algo=result['algorithm'],
+                valid_algos=valid_algos,
+                input_data=arr,
+                algorithm_funcs=ARRAY_SEARCH_ALGORITHMS,
+                target=target
+            )
+
+            return jsonify({
+                'success': True,
+                'task': task,
+                'selected_algorithm': result['algorithm'],
+                'comparison_table': analysis.comparison_table,
+                'benchmark_results': analysis.benchmark_results,
+                'relative_speedup': analysis.relative_speedup,
+                'fastest_algorithm': analysis.fastest_algorithm,
+                'input_size': len(arr),
+                'valid_algorithms_only': True
+            })
+
+        elif task == 'graph_search':
+            num_nodes = input_data.get('num_nodes', 10)
+            is_weighted = input_data.get('is_weighted', True)
+            has_negative = input_data.get('has_negative', False)
+            has_heuristic = input_data.get('has_heuristic', False)
+            density = input_data.get('density', 0.3)
+
+            # Generate graph
+            graph = generate_graph(num_nodes, is_weighted, has_negative, density)
+
+            # Get recommendation
+            result = graph_search_recommender.recommend(
+                graph, has_heuristic=has_heuristic, return_probabilities=True
+            )
+            valid_algos = result.get('valid_algorithms', [])
+
+            if valid_algos:
+                # Run competitive analysis
+                analysis = performance_analyzer.run_competitive_benchmark(
+                    task_type='graph_search',
+                    selected_algo=result['algorithm'],
+                    valid_algos=valid_algos,
+                    input_data=graph,
+                    algorithm_funcs=GRAPH_SEARCH_ALGORITHMS,
+                    start_node=0,
+                    goal_node=num_nodes - 1
+                )
+
+                return jsonify({
+                    'success': True,
+                    'task': task,
+                    'selected_algorithm': result['algorithm'],
+                    'comparison_table': analysis.comparison_table,
+                    'benchmark_results': analysis.benchmark_results,
+                    'relative_speedup': analysis.relative_speedup,
+                    'fastest_algorithm': analysis.fastest_algorithm,
+                    'num_nodes': num_nodes,
+                    'num_edges': sum(len(edges) for edges in graph.values()),
+                    'valid_algorithms_only': True
+                })
+            else:
+                return jsonify({
+                    'success': True,
+                    'task': task,
+                    'selected_algorithm': result['algorithm'],
+                    'comparison_table': [],
+                    'benchmark_results': None,
+                    'relative_speedup': None,
+                    'message': 'No valid algorithms for comparison'
+                })
+
+        else:
+            return jsonify({'error': f'Unsupported task: {task}'}), 400
+
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': str(e)}), 500
+
+
 # =============================================================================
 # MAIN
 # =============================================================================
@@ -1308,8 +1633,8 @@ if __name__ == '__main__':
 
     # Load models
     if load_models():
-        print("\n🚀 Starting server at http://localhost:5000")
+        print("\n🚀 Starting server at http://localhost:5175")
         print("   Press Ctrl+C to stop\n")
-        app.run(debug=True, host='0.0.0.0', port=5001)
+        app.run(debug=True, host='0.0.0.0', port=5175)
     else:
         print("\n❌ Failed to load models. Please run train_all.py first.")

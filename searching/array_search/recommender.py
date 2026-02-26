@@ -99,6 +99,10 @@ class ArraySearchRecommender:
         is_sorted = features['is_sorted'] >= 0.5
         is_uniform = features['is_uniform'] >= 0.5
         valid_algorithms = get_valid_algorithms(is_sorted, is_uniform)
+        
+        # Filter to only include algorithms the model knows about
+        model_algorithms = set(self.label_encoder.classes_)
+        valid_algorithms = [a for a in valid_algorithms if a in model_algorithms]
 
         # Get ML prediction
         X = np.array([feature_vector])
@@ -115,8 +119,12 @@ class ArraySearchRecommender:
             }
 
             # Select highest probability valid algorithm
-            valid_probs = {a: algo_probs[a] for a in valid_algorithms}
-            predicted_algo = max(valid_probs, key=valid_probs.get)
+            valid_probs = {a: algo_probs[a] for a in valid_algorithms if a in algo_probs}
+            if valid_probs:
+                predicted_algo = max(valid_probs, key=valid_probs.get)
+            else:
+                # Fallback to linear_search if no valid algorithm found
+                predicted_algo = 'linear_search'
 
         # Generate explanation
         explanation = self._generate_explanation(
@@ -137,9 +145,9 @@ class ArraySearchRecommender:
                 self.label_encoder.inverse_transform([i])[0]: float(prob)
                 for i, prob in enumerate(probabilities)
             }
-            # Filter to show only valid probabilities
+            # Filter to show only valid probabilities that exist in model
             result['probabilities'] = {
-                a: prob_dict[a] for a in valid_algorithms
+                a: prob_dict.get(a, 0.0) for a in valid_algorithms if a in prob_dict
             }
 
         return result
