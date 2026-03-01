@@ -276,6 +276,20 @@ function initializeEventListeners() {
                 start: parseInt(document.getElementById('startNode').value),
                 goal: parseInt(document.getElementById('goalNode').value)
             };
+        } else if (currentTask === 'string_search') {
+            const patternsStr = document.getElementById('stringPatterns').value;
+            data = {
+                text: document.getElementById('stringText').value,
+                patterns: patternsStr.split(',').map(p => p.trim()).filter(p => p),
+                is_prefix_query: document.getElementById('isPrefixQuery').checked
+            };
+        } else if (currentTask === 'tree_search') {
+            const keysStr = document.getElementById('treeKeys').value;
+            const keys = keysStr.split(',').map(k => parseFloat(k.trim())).filter(k => !isNaN(k));
+            data = {
+                keys: keys,
+                tree_type: document.querySelector('input[name="treeType"]:checked').value
+            };
         }
         this.disabled = true;
         this.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Executing...';
@@ -508,7 +522,9 @@ async function executeAlgorithm(task, data) {
     const endpoints = {
         sorting: '/api/execute/sorting',
         array_search: '/api/execute/array-search',
-        graph_search: '/api/execute/graph-search'
+        graph_search: '/api/execute/graph-search',
+        string_search: '/api/execute/string-search',
+        tree_search: '/api/execute/tree-search'
     };
 
     try {
@@ -551,7 +567,7 @@ function displayResults(task, result) {
     displayFeatures(result.features || {});
 
     // Display input statistics
-    displayInputStats(result.array_stats || result.graph_stats || {});
+    displayInputStats(result.array_stats || result.graph_stats || result.string_stats || result.tree_stats || {});
 
     // Display reasoning
     displayReasoning(result.detailed_reasoning || []);
@@ -616,18 +632,38 @@ function displayInputStats(stats) {
     const labels = {
         count: 'Array Size', min: 'Min Value', max: 'Max Value', mean: 'Mean',
         sortedness_percent: 'Sortedness', duplicate_percent: 'Duplicates',
-        num_nodes: 'Nodes', num_edges: 'Edges', density_percent: 'Density'
+        num_nodes: 'Nodes', num_edges: 'Edges', density_percent: 'Density',
+        // String search stats
+        text_length: 'Text Length', num_patterns: 'Patterns',
+        avg_pattern_length: 'Avg Pattern Len', max_pattern_length: 'Max Pattern Len',
+        min_pattern_length: 'Min Pattern Len',
+        unique_chars_text: 'Unique Chars (Text)', unique_chars_patterns: 'Unique Chars (Patterns)',
+        is_prefix_query: 'Prefix Mode',
+        // Tree search stats
+        num_keys: 'Tree Size', tree_height: 'Tree Height',
+        optimal_height: 'Optimal Height', height_overhead: 'Height Overhead',
+        balance_factor: 'Balance Factor', tree_type: 'Tree Type',
+        min_key: 'Min Key', max_key: 'Max Key', key_range: 'Key Range'
     };
 
-    const importantStats = ['count', 'min', 'max', 'mean', 'sortedness_percent', 'duplicate_percent', 'num_nodes', 'num_edges', 'density_percent'];
+    const importantStats = [
+        'count', 'min', 'max', 'mean', 'sortedness_percent', 'duplicate_percent',
+        'num_nodes', 'num_edges', 'density_percent',
+        'text_length', 'num_patterns', 'avg_pattern_length', 'max_pattern_length',
+        'unique_chars_text', 'is_prefix_query',
+        'num_keys', 'tree_height', 'optimal_height', 'height_overhead',
+        'balance_factor', 'tree_type', 'min_key', 'max_key', 'key_range'
+    ];
 
     for (const key of importantStats) {
         if (stats[key] !== undefined) {
             const col = document.createElement('div');
             col.className = 'col-6';
             let val = stats[key];
-            if (typeof val === 'number') {
-                val = val.toFixed(key.includes('percent') ? 1 : 2);
+            if (typeof val === 'boolean') {
+                val = val ? 'Yes' : 'No';
+            } else if (typeof val === 'number') {
+                val = Number.isInteger(val) ? val.toString() : val.toFixed(key.includes('percent') || key === 'balance_factor' ? (key === 'balance_factor' ? 4 : 1) : 2);
             }
             if (key.includes('percent')) val += '%';
             col.innerHTML = `
@@ -1041,6 +1077,57 @@ function displayExecutionResult(task, result) {
                 </div>
             `;
         }
+    } else if (task === 'string_search') {
+        const totalMatches = result.total_matches || 0;
+        const algoName = (result.algorithm || '').replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        let resultsHtml = '';
+        if (result.results) {
+            for (const [pattern, positions] of Object.entries(result.results)) {
+                const posStr = positions && positions.length > 0
+                    ? positions.slice(0, 20).join(', ') + (positions.length > 20 ? '...' : '')
+                    : 'Not found';
+                resultsHtml += `
+                    <div class="mb-2">
+                        <span class="badge bg-info me-2">"${pattern}"</span>
+                        <span class="${positions && positions.length > 0 ? 'text-success' : 'text-warning'}">
+                            ${positions && positions.length > 0 ? `Found ${positions.length} time(s) at positions: ${posStr}` : 'Not found'}
+                        </span>
+                    </div>
+                `;
+            }
+        }
+        html = `
+            <div class="p-3 ${totalMatches > 0 ? 'bg-success-subtle' : 'bg-warning-subtle'} rounded">
+                <div class="mb-2">
+                    <i class="fas ${totalMatches > 0 ? 'fa-check-circle text-success' : 'fa-times-circle text-warning'} me-2"></i>
+                    <strong>${totalMatches} total match(es)</strong> using <strong>${algoName}</strong>
+                </div>
+                ${resultsHtml}
+            </div>
+        `;
+    } else if (task === 'tree_search') {
+        const algoName = (result.algorithm || '').replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        if (result.found) {
+            html = `
+                <div class="p-3 bg-success-subtle rounded">
+                    <i class="fas fa-check-circle text-success me-2"></i>
+                    <strong>Key ${result.key} found!</strong><br>
+                    <small class="text-muted">Algorithm: ${algoName} | Comparisons: ${result.comparisons || 'N/A'}</small>
+                </div>
+            `;
+        } else {
+            html = `
+                <div class="p-3 bg-warning-subtle rounded">
+                    <i class="fas fa-times-circle text-warning me-2"></i>
+                    <strong>Key ${result.key} not found</strong><br>
+                    <small class="text-muted">Algorithm: ${algoName} | Comparisons: ${result.comparisons || 'N/A'}</small>
+                </div>
+            `;
+        }
+    }
+
+    if (result.explanation) {
+        html += `<div class="mt-2 text-muted"><small><i class="fas fa-info-circle me-1"></i>${result.explanation}</small></div>`;
     }
 
     content.innerHTML = html;

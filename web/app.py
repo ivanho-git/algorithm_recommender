@@ -379,6 +379,26 @@ def format_features(features: Dict[str, float], task: str) -> Dict[str, Any]:
             'Avg Out Degree': f"{features.get('avg_out_degree', 0)*10:.1f}"
         }
 
+    elif task == 'string_search':
+        return {
+            'Text Length': f"{int(np.exp(features.get('text_length_log', 0) * np.log(1000001)))} chars",
+            'Pattern Length': f"{int(np.exp(features.get('pattern_length_log', 0) * np.log(10001)))} chars",
+            'Alphabet Size': f"{int(features.get('alphabet_size', 0) * 256)}",
+            'Text Repetition': f"{features.get('text_repetition_ratio', 0)*100:.1f}%",
+            'Multiple Patterns': 'Yes' if features.get('is_multiple_patterns', 0) >= 0.5 else 'No',
+            'Prefix Overlap': f"{features.get('prefix_overlap_score', 0)*100:.1f}%"
+        }
+
+    elif task == 'tree_search':
+        return {
+            'Tree Height': f"{int(np.exp(features.get('tree_height_log', 0) * np.log(51)))}",
+            'Balance Factor': f"{features.get('balance_factor', 0):.3f}",
+            'Is Balanced': 'Yes' if features.get('is_balanced', 0) >= 0.5 else 'No',
+            'Is Skewed': 'Yes' if features.get('is_skewed', 0) >= 0.5 else 'No',
+            'Height Efficiency': f"{(1 - features.get('height_to_optimal_ratio', 0))*100:.1f}%",
+            'Key Entropy': f"{features.get('key_entropy', 0)*100:.1f}%"
+        }
+
     return features
 
 
@@ -638,6 +658,146 @@ def generate_graph_reasoning(features: Dict, algorithm: str, valid_algos: List) 
     return reasoning
 
 
+def generate_string_reasoning(features: Dict, algorithm: str, valid_algos: List, num_patterns: int, is_prefix: bool) -> List[Dict]:
+    """Generate detailed reasoning for string search algorithm selection."""
+    reasoning = []
+
+    # Pattern count analysis
+    if num_patterns > 1:
+        reasoning.append({
+            'factor': 'Pattern Count',
+            'observation': f'{num_patterns} patterns provided',
+            'impact': 'Multiple patterns justify Trie preprocessing cost O(Sum|patterns|)',
+            'weight': 'HIGH'
+        })
+    else:
+        reasoning.append({
+            'factor': 'Pattern Count',
+            'observation': 'Single pattern',
+            'impact': 'Trie preprocessing overhead not justified for single pattern',
+            'weight': 'HIGH'
+        })
+
+    # Prefix query
+    if is_prefix:
+        reasoning.append({
+            'factor': 'Query Type',
+            'observation': 'Prefix query mode enabled',
+            'impact': 'Trie naturally supports prefix matching in O(p) time',
+            'weight': 'CRITICAL'
+        })
+    else:
+        reasoning.append({
+            'factor': 'Query Type',
+            'observation': 'Exact match query',
+            'impact': 'No special prefix structure needed',
+            'weight': 'MEDIUM'
+        })
+
+    # Text characteristics
+    text_len = features.get('text_length_log', 0)
+    if text_len > 0.6:
+        reasoning.append({
+            'factor': 'Text Size',
+            'observation': 'Large text input',
+            'impact': 'Longer text increases naive search cost O(n*m)',
+            'weight': 'MEDIUM'
+        })
+    elif text_len < 0.3:
+        reasoning.append({
+            'factor': 'Text Size',
+            'observation': 'Short text input',
+            'impact': 'Small input minimizes performance differences between algorithms',
+            'weight': 'LOW'
+        })
+
+    # Valid algorithms
+    reasoning.append({
+        'factor': 'Valid Options',
+        'observation': f'{len(valid_algos)} algorithms pass correctness constraints',
+        'impact': f'ML model selects from: {", ".join([a.replace("_", " ").title() for a in valid_algos])}',
+        'weight': 'INFO'
+    })
+
+    return reasoning
+
+
+def generate_tree_reasoning(features: Dict, algorithm: str, valid_algos: List, balance_category: str) -> List[Dict]:
+    """Generate detailed reasoning for tree search algorithm selection."""
+    reasoning = []
+
+    is_balanced = features.get('is_balanced', 0) >= 0.5
+    is_skewed = features.get('is_skewed', 0) >= 0.5
+    balance_factor = features.get('balance_factor', 0)
+
+    # Balance analysis
+    if is_balanced:
+        reasoning.append({
+            'factor': 'Tree Balance',
+            'observation': f'Tree is well-balanced (factor={balance_factor:.3f})',
+            'impact': 'Balanced Tree Search valid - guarantees O(log n) performance',
+            'weight': 'CRITICAL'
+        })
+    elif is_skewed:
+        reasoning.append({
+            'factor': 'Tree Balance',
+            'observation': f'Tree is severely skewed (factor={balance_factor:.3f})',
+            'impact': 'Only BST Search valid - balanced search would give false O(log n) claim',
+            'weight': 'CRITICAL'
+        })
+    else:
+        reasoning.append({
+            'factor': 'Tree Balance',
+            'observation': f'Tree is moderately unbalanced (factor={balance_factor:.3f})',
+            'impact': 'BST Search recommended - balance not sufficient for guaranteed O(log n)',
+            'weight': 'HIGH'
+        })
+
+    # Height analysis
+    height_ratio = features.get('height_to_optimal_ratio', 0)
+    if height_ratio < 0.3:
+        reasoning.append({
+            'factor': 'Height Efficiency',
+            'observation': 'Near-optimal tree height',
+            'impact': 'Search operations will be efficient regardless of algorithm',
+            'weight': 'MEDIUM'
+        })
+    elif height_ratio > 0.6:
+        reasoning.append({
+            'factor': 'Height Efficiency',
+            'observation': 'Significant height overhead',
+            'impact': 'Tree height much larger than optimal log2(n), affecting search time',
+            'weight': 'HIGH'
+        })
+
+    # Size analysis
+    size_log = features.get('size_log', 0)
+    if size_log > 0.6:
+        reasoning.append({
+            'factor': 'Tree Size',
+            'observation': 'Large tree',
+            'impact': 'Algorithm choice significantly impacts performance',
+            'weight': 'MEDIUM'
+        })
+    elif size_log < 0.3:
+        reasoning.append({
+            'factor': 'Tree Size',
+            'observation': 'Small tree',
+            'impact': 'Performance differences are minimal',
+            'weight': 'LOW'
+        })
+
+    # Valid algorithms
+    reasoning.append({
+        'factor': 'Valid Options',
+        'observation': f'{len(valid_algos)} algorithms pass correctness constraints',
+        'impact': f'ML model selects from: {", ".join([a.replace("_", " ").title() for a in valid_algos])}',
+        'weight': 'INFO'
+    })
+
+    return reasoning
+
+
 def analyze_search_constraints(features: Dict) -> Dict[str, Any]:
     """Analyze which algorithms are valid based on constraints."""
     is_sorted = features.get('is_sorted', 0) >= 0.5
@@ -665,6 +825,74 @@ def analyze_graph_constraints(features: Dict) -> Dict[str, Any]:
         'bellman_ford': {'valid': is_weighted, 'reason': 'Requires weighted graph' if not is_weighted else 'Can handle any weighted graph'},
         'a_star': {'valid': has_heuristic and is_weighted and not has_negative,
                    'reason': 'Requires heuristic' if not has_heuristic else ('Cannot handle negative weights' if has_negative else 'Valid with heuristic')}
+    }
+
+
+def analyze_string_constraints(num_patterns: int, is_prefix: bool) -> Dict[str, Any]:
+    """Analyze which string search algorithms are valid based on constraints."""
+    trie_valid = num_patterns > 1 or is_prefix
+    return {
+        'naive_string_search': {
+            'valid': True,
+            'reason': 'Always valid for any text/pattern combination'
+        },
+        'trie_search': {
+            'valid': trie_valid,
+            'reason': ('Valid: ' + ('multiple patterns justify Trie preprocessing' if num_patterns > 1 else 'prefix queries benefit from Trie structure'))
+                      if trie_valid else
+                      f'Invalid: single pattern without prefix query - Trie overhead not justified'
+        }
+    }
+
+
+def analyze_tree_constraints(balance_factor: float) -> Dict[str, Any]:
+    """Analyze which tree search algorithms are valid based on constraints."""
+    balanced_valid = balance_factor <= 0.3
+    return {
+        'bst_search': {
+            'valid': True,
+            'reason': 'Always valid - O(h) complexity honest about tree height'
+        },
+        'balanced_tree_search': {
+            'valid': balanced_valid,
+            'reason': f'Valid: tree is balanced (factor={balance_factor:.3f} <= 0.3)'
+                      if balanced_valid else
+                      f'Invalid: tree is unbalanced (factor={balance_factor:.3f} > 0.3) - O(log n) not guaranteed'
+        }
+    }
+
+
+def compute_string_stats(text: str, patterns: List[str], is_prefix: bool) -> Dict[str, Any]:
+    """Compute detailed statistics for string search input."""
+    return {
+        'text_length': len(text),
+        'num_patterns': len(patterns),
+        'avg_pattern_length': round(sum(len(p) for p in patterns) / len(patterns), 1) if patterns else 0,
+        'max_pattern_length': max(len(p) for p in patterns) if patterns else 0,
+        'min_pattern_length': min(len(p) for p in patterns) if patterns else 0,
+        'unique_chars_text': len(set(text)),
+        'unique_chars_patterns': len(set(''.join(patterns))),
+        'is_prefix_query': is_prefix,
+    }
+
+
+def compute_tree_stats(tree, tree_type: str, keys: List) -> Dict[str, Any]:
+    """Compute detailed statistics for tree search input."""
+    height = tree.get_height()
+    size = tree.size
+    optimal_height = int(np.ceil(np.log2(size + 1))) if size > 0 else 0
+    balance_factor = tree.get_balance_factor() if hasattr(tree, 'get_balance_factor') else 0
+
+    return {
+        'num_keys': size,
+        'tree_height': height,
+        'optimal_height': optimal_height,
+        'height_overhead': height - optimal_height,
+        'balance_factor': round(balance_factor, 4),
+        'tree_type': tree_type.upper(),
+        'min_key': min(keys) if keys else 0,
+        'max_key': max(keys) if keys else 0,
+        'key_range': (max(keys) - min(keys)) if keys else 0,
     }
 
 
@@ -1043,6 +1271,82 @@ def api_execute_graph_search():
         return jsonify({'error': str(e)}), 500
 
 
+@app.route('/api/execute/string-search', methods=['POST'])
+def api_execute_string_search():
+    """Execute string search algorithm."""
+    if not models_loaded or string_search_recommender is None:
+        return jsonify({'error': 'String search model not loaded'}), 500
+
+    data = request.get_json()
+    text = data.get('text', '')
+    patterns = data.get('patterns', [])
+    is_prefix = data.get('is_prefix_query', False)
+
+    if not text:
+        return jsonify({'error': 'Text is required'}), 400
+    if not patterns:
+        return jsonify({'error': 'At least one pattern is required'}), 400
+
+    try:
+        exec_result = string_search_recommender.execute(text, patterns)
+
+        return jsonify({
+            'success': True,
+            'algorithm': exec_result['algorithm'],
+            'results': {k: v for k, v in exec_result.get('results', {}).items()},
+            'total_matches': exec_result.get('total_matches', 0),
+            'explanation': f"Searched for {len(patterns)} pattern(s) using {exec_result['algorithm'].replace('_', ' ').title()}"
+        })
+
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/execute/tree-search', methods=['POST'])
+def api_execute_tree_search():
+    """Execute tree search algorithm."""
+    if not models_loaded or tree_search_recommender is None:
+        return jsonify({'error': 'Tree search model not loaded'}), 500
+
+    data = request.get_json()
+    keys = data.get('keys', [])
+    tree_type = data.get('tree_type', 'bst')
+    search_key = data.get('search_key', None)
+
+    if not keys:
+        return jsonify({'error': 'Keys are required'}), 400
+
+    try:
+        # Build tree
+        if tree_type == 'avl':
+            tree = AVLTree()
+            for k in keys:
+                tree.insert(k)
+        else:
+            tree = BST()
+            for k in keys:
+                tree.insert(k)
+
+        # If no search key provided, search for mid key
+        if search_key is None:
+            sorted_keys = sorted(keys)
+            search_key = sorted_keys[len(sorted_keys) // 2]
+
+        exec_result = tree_search_recommender.execute(tree, search_key)
+
+        return jsonify({
+            'success': True,
+            'algorithm': exec_result['algorithm'],
+            'found': exec_result['found'],
+            'comparisons': exec_result.get('comparisons', 0),
+            'key': search_key,
+            'explanation': f"Searched for key {search_key} using {exec_result['algorithm'].replace('_', ' ').title()}: {'Found' if exec_result['found'] else 'Not found'} in {exec_result.get('comparisons', 0)} comparisons"
+        })
+
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
 @app.route('/api/recommend/string-search', methods=['POST'])
 def api_recommend_string_search():
     """Get string search algorithm recommendation."""
@@ -1065,21 +1369,69 @@ def api_recommend_string_search():
             text, patterns, is_prefix_query=is_prefix, return_probabilities=True
         )
 
+        # Get feature importance
+        feature_importance = {}
+        try:
+            feature_importance = string_search_recommender.get_feature_importances()
+        except:
+            pass
+
+        raw_features = result.get('features', {})
+        num_patterns = result.get('num_patterns', len(patterns))
+
+        # Generate detailed reasoning
+        reasoning = generate_string_reasoning(
+            raw_features, result['algorithm'],
+            result.get('valid_algorithms', []),
+            num_patterns, is_prefix
+        )
+
+        # Compute stats
+        string_stats = compute_string_stats(text, patterns, is_prefix)
+
+        # Generate competitive analysis
+        comparison_table = []
+        benchmark_results = None
+        relative_speedup = None
+
+        if PERFORMANCE_ANALYZER_AVAILABLE and performance_analyzer and STRING_SEARCH_AVAILABLE:
+            valid_algos = result.get('valid_algorithms', ['naive_string_search'])
+            analysis = performance_analyzer.run_competitive_benchmark(
+                task_type='string_search',
+                selected_algo=result['algorithm'],
+                valid_algos=valid_algos,
+                input_data=text,
+                algorithm_funcs=STRING_SEARCH_ALGORITHMS,
+                text=text,
+                patterns=patterns,
+                tree_size=len(text)
+            )
+            comparison_table = analysis.comparison_table
+            benchmark_results = analysis.benchmark_results
+            relative_speedup = analysis.relative_speedup
+
         return jsonify({
             'success': True,
             'algorithm': result['algorithm'],
             'algorithm_display': result['algorithm'].replace('_', ' ').title(),
             'explanation': result['explanation'],
-            'features': result.get('feature_summary', {}),
-            'features_raw': result.get('features', {}),
+            'features': format_features(raw_features, 'string_search'),
+            'features_raw': raw_features,
             'probabilities': result.get('probabilities', {}),
             'valid_algorithms': result.get('valid_algorithms', []),
             'invalid_algorithms': result.get('invalid_algorithms', {}),
-            'num_patterns': result.get('num_patterns', 1),
+            'num_patterns': num_patterns,
             'is_prefix_query': is_prefix,
             'failure_mode': result.get('failure_mode', None),
             'text_preview': text[:100] + '...' if len(text) > 100 else text,
-            'patterns_preview': patterns[:5]
+            'patterns_preview': patterns[:5],
+            'feature_importance': feature_importance,
+            'detailed_reasoning': reasoning,
+            'string_stats': string_stats,
+            'constraint_analysis': analyze_string_constraints(num_patterns, is_prefix),
+            'comparison_table': comparison_table,
+            'benchmark_results': benchmark_results,
+            'relative_speedup': relative_speedup,
         })
 
     except Exception as e:
@@ -1113,24 +1465,76 @@ def api_recommend_tree_search():
         # Get recommendation
         result = tree_search_recommender.recommend(tree, return_probabilities=True)
 
+        # Get feature importance
+        feature_importance = {}
+        try:
+            feature_importance = tree_search_recommender.get_feature_importances()
+        except:
+            pass
+
+        raw_features = result.get('features', {})
+        balance_factor = raw_features.get('balance_factor', 0)
+        balance_category = result.get('balance_category', 'unknown')
+
+        # Generate detailed reasoning
+        reasoning = generate_tree_reasoning(
+            raw_features, result['algorithm'],
+            result.get('valid_algorithms', []),
+            balance_category
+        )
+
+        # Compute stats
+        tree_stats = compute_tree_stats(tree, tree_type, keys)
+
+        # Generate competitive analysis
+        comparison_table = []
+        benchmark_results = None
+        relative_speedup = None
+
+        if PERFORMANCE_ANALYZER_AVAILABLE and performance_analyzer and TREE_SEARCH_AVAILABLE:
+            valid_algos = result.get('valid_algorithms', ['bst_search'])
+            sorted_keys = sorted(keys)
+            bench_key = sorted_keys[len(sorted_keys) // 2]
+            analysis = performance_analyzer.run_competitive_benchmark(
+                task_type='tree_search',
+                selected_algo=result['algorithm'],
+                valid_algos=valid_algos,
+                input_data=tree,
+                algorithm_funcs=TREE_SEARCH_ALGORITHMS,
+                target=bench_key,
+                tree=tree,
+                search_key=bench_key,
+                tree_size=tree.size
+            )
+            comparison_table = analysis.comparison_table
+            benchmark_results = analysis.benchmark_results
+            relative_speedup = analysis.relative_speedup
+
         return jsonify({
             'success': True,
             'algorithm': result['algorithm'],
             'algorithm_display': result['algorithm'].replace('_', ' ').title(),
             'explanation': result['explanation'],
-            'features': result.get('feature_summary', {}),
-            'features_raw': result.get('features', {}),
+            'features': format_features(raw_features, 'tree_search'),
+            'features_raw': raw_features,
             'probabilities': result.get('probabilities', {}),
             'valid_algorithms': result.get('valid_algorithms', []),
             'invalid_algorithms': result.get('invalid_algorithms', {}),
-            'balance_category': result.get('balance_category', 'unknown'),
+            'balance_category': balance_category,
             'failure_mode': result.get('failure_mode', None),
             'tree_info': {
                 'type': tree_type,
                 'size': tree.size,
                 'height': tree.get_height(),
-                'balance_factor': result.get('features', {}).get('balance_factor', 0)
-            }
+                'balance_factor': balance_factor
+            },
+            'feature_importance': feature_importance,
+            'detailed_reasoning': reasoning,
+            'tree_stats': tree_stats,
+            'constraint_analysis': analyze_tree_constraints(balance_factor),
+            'comparison_table': comparison_table,
+            'benchmark_results': benchmark_results,
+            'relative_speedup': relative_speedup,
         })
 
     except Exception as e:

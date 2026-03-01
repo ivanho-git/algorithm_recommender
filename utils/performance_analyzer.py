@@ -145,6 +145,46 @@ ALGORITHM_METADATA: Dict[str, Dict[str, str]] = {
         'average_case': r'$O(E)$',
         'space_complexity': r'$O(V)$',
         'operation_type': 'traversals'
+    },
+
+    # String Search Algorithms
+    'naive_string_search': {
+        'big_o_notation': r'$O(nm)$',
+        'complexity_class': 'Polynomial',
+        'best_case': r'$O(n)$',
+        'worst_case': r'$O(nm)$',
+        'average_case': r'$O(nm)$',
+        'space_complexity': r'$O(1)$',
+        'operation_type': 'comparisons'
+    },
+    'trie_search': {
+        'big_o_notation': r'$O(m)$',
+        'complexity_class': 'Linear',
+        'best_case': r'$O(m)$',
+        'worst_case': r'$O(m)$',
+        'average_case': r'$O(m)$',
+        'space_complexity': r'$O(\Sigma |patterns|)$',
+        'operation_type': 'traversals'
+    },
+
+    # Tree Search Algorithms
+    'bst_search': {
+        'big_o_notation': r'$O(h)$',
+        'complexity_class': 'Logarithmic',
+        'best_case': r'$O(1)$',
+        'worst_case': r'$O(n)$',
+        'average_case': r'$O(\log n)$',
+        'space_complexity': r'$O(1)$',
+        'operation_type': 'comparisons'
+    },
+    'balanced_tree_search': {
+        'big_o_notation': r'$O(\log n)$',
+        'complexity_class': 'Logarithmic',
+        'best_case': r'$O(1)$',
+        'worst_case': r'$O(\log n)$',
+        'average_case': r'$O(\log n)$',
+        'space_complexity': r'$O(1)$',
+        'operation_type': 'comparisons'
     }
 }
 
@@ -300,6 +340,19 @@ class PerformanceAnalyzer:
             if 'O(1)' in big_o:
                 return 1
 
+            # O(h) - tree height, approximate as log(n) for balanced, n for worst
+            if 'O(h)' in big_o:
+                return max(1, int(math.sqrt(n) * math.log2(max(2, n))))
+
+            # O(nm) - string search: n*m where m is pattern length (approximate m as sqrt(n))
+            if 'nm' in big_o:
+                m = max(1, int(math.sqrt(n)))
+                return max(1, n * m)
+
+            # O(m) - trie search per pattern (m = pattern length, approximate)
+            if 'O(m)' in big_o and 'n' not in big_o:
+                return max(1, int(math.sqrt(n)))
+
             # O(√n) or O(\sqrt{n}) - check before log n patterns
             if r'\sqrt' in big_o:
                 return max(1, int(math.sqrt(n)))
@@ -398,11 +451,19 @@ class PerformanceAnalyzer:
         if isinstance(input_data, (list, tuple)):
             input_size = len(input_data)
             v, e = None, None
-        else:
+        elif isinstance(input_data, dict):
             # Graph
             v = len(input_data)
             e = sum(len(edges) for edges in input_data.values())
             input_size = v + e
+        elif isinstance(input_data, str):
+            # String text
+            input_size = len(input_data)
+            v, e = None, None
+        else:
+            # Tree or other object - use kwargs for size
+            input_size = kwargs.get('tree_size', 100)
+            v, e = None, None
 
         # Build comparison table for all valid algorithms
         comparison_table = []
@@ -451,6 +512,7 @@ class PerformanceAnalyzer:
                     target=target,
                     start_node=start_node,
                     goal_node=goal_node,
+                    algo_name=algo,
                     **kwargs
                 )
 
@@ -531,7 +593,26 @@ class PerformanceAnalyzer:
 
             elif task_type == 'graph_search':
                 start_time = time.perf_counter_ns()
-                algorithm_func(input_data, start_node, goal_node, **kwargs)
+                algorithm_func(input_data, start_node, goal_node)
+                end_time = time.perf_counter_ns()
+
+            elif task_type == 'string_search':
+                text = kwargs.get('text', '')
+                patterns = kwargs.get('patterns', [])
+                algo_name = kwargs.get('algo_name', '')
+                start_time = time.perf_counter_ns()
+                if 'naive' in algo_name and patterns:
+                    for p in patterns:
+                        algorithm_func(text, p)
+                elif patterns:
+                    algorithm_func(text, patterns)
+                end_time = time.perf_counter_ns()
+
+            elif task_type == 'tree_search':
+                tree = kwargs.get('tree', input_data)
+                search_key = kwargs.get('search_key', target)
+                start_time = time.perf_counter_ns()
+                algorithm_func(tree, search_key)
                 end_time = time.perf_counter_ns()
 
             else:
