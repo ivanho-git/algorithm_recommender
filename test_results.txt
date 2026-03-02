@@ -18,7 +18,7 @@ PASS: 'Find pattern 'hello' in text document...'
 
 PASS: 'Search for key 15 in a binary search tre...'
        Expected: tree_search, Got: tree_search
-       Confidence: 0.63
+       Confidence: 0.78
 
 PASS: 'I need to arrange these numbers from sma...'
        Expected: sorting, Got: sorting
@@ -38,19 +38,19 @@ PASS: 'I have a large dataset of customer recor...'
 
 PASS: 'Given a map of cities connected by roads...'
        Expected: graph_search, Got: graph_search
-       Confidence: 0.53
+       Confidence: 0.96
 
 PASS: 'I'm building a search engine and need to...'
        Expected: string_search, Got: string_search
-       Confidence: 0.78
+       Confidence: 1.00
 
 PASS: 'We have inventory data that needs to be ...'
        Expected: sorting, Got: sorting
-       Confidence: 0.60
+       Confidence: 0.86
 
 PASS: 'I have a hierarchical organization struc...'
        Expected: tree_search, Got: tree_search
-       Confidence: 0.80
+       Confidence: 0.95
 
 PASS: 'quicksort algorithm implementation...'
        Expected: sorting, Got: sorting
@@ -58,7 +58,7 @@ PASS: 'quicksort algorithm implementation...'
 
 PASS: 'binary search implementation for sorted ...'
        Expected: array_search, Got: array_search
-       Confidence: 0.38
+       Confidence: 0.47
 
 PASS: 'Dijkstra's algorithm for weighted graphs...'
        Expected: graph_search, Got: graph_search
@@ -70,6 +70,58 @@ PASS: 'trie data structure for autocomplete...'
 
 PASS: 'AVL tree operations...'
        Expected: tree_search, Got: tree_search
-       Confidence: 0.63
+       Confidence: 0.78
 
-Result: 18/18 tests passed
+PASS: 'Given an array of integers, return indic...'
+       Expected: array_search, Got: array_search
+       Confidence: 1.00
+
+PASS: 'Merge k sorted linked lists and return i...'
+       Expected: sorting, Got: sorting
+       Confidence: 1.00
+
+PASS: 'Given a 2d grid map of '1's and '0's, co...'
+       Expected: graph_search, Got: graph_search
+       Confidence: 1.00
+
+PASS: 'Given a binary tree, determine if it is ...'
+       Expected: tree_search, Got: tree_search
+       Confidence: 0.81
+
+PASS: 'There are courses with prerequisites. Ca...'
+       Expected: graph_search, Got: graph_search
+       Confidence: 1.00
+
+PASS: 'Given a 2D board and a word, find if the...'
+       Expected: graph_search, Got: graph_search
+       Confidence: 1.00
+
+PASS: 'Given a binary tree, find its maximum de...'
+       Expected: tree_search, Got: tree_search
+       Confidence: 1.00
+
+PASS: 'Find the kth largest element in an unsor...'
+       Expected: sorting, Got: sorting
+       Confidence: 0.65
+
+PASS: 'Given a string, find the longest substri...'
+       Expected: string_search, Got: string_search
+       Confidence: 1.00
+
+PASS: 'Given an array of integers, find if the ...'
+       Expected: array_search, Got: array_search
+       Confidence: 0.92
+
+PASS: 'Invert a binary tree....'
+       Expected: tree_search, Got: tree_search
+       Confidence: 1.00
+
+PASS: 'Given an array of strings, group anagram...'
+       Expected: string_search, Got: string_search
+       Confidence: 0.90
+
+PASS: 'Given a collection of intervals, merge a...'
+       Expected: sorting, Got: sorting
+       Confidence: 0.99
+
+Result: 31/31 tests passed

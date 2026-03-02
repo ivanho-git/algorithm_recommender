@@ -561,7 +561,7 @@ function displayResults(task, result) {
     const topConfidence = result.probabilities ? Math.max(...Object.values(result.probabilities)) * 100 : 0;
     document.getElementById('confidenceValue').textContent = `${topConfidence.toFixed(1)}%`;
 
-    document.getElementById('explanation').textContent = result.explanation || 'No explanation available.';
+    document.getElementById('explanation').innerHTML = result.explanation || 'No explanation available.';
 
     // Display features
     displayFeatures(result.features || {});

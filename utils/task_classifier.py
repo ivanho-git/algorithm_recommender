@@ -3,7 +3,13 @@ Semantic Task Classifier
 =========================
 
 This module classifies problem statements into algorithmic task types
-using semantic analysis rather than simple keyword matching.
+using multi-layered semantic analysis — not simple keyword matching.
+
+Classification Pipeline (4 layers):
+  Layer 1: Intent Pattern Matching — regex-based verb+object patterns
+  Layer 2: Problem Archetype Recognition — LeetCode-style fingerprints
+  Layer 3: Data Structure Implication — structural context → task bias
+  Layer 4: Computational Goal Composition — goal verb + data context
 
 Supported Task Types:
 - sorting: Reordering elements in a specific order
@@ -19,9 +25,11 @@ Design Philosophy:
 3. Do NOT rely on keywords alone — infer semantic intent
 4. If multiple actions appear, choose the DOMINANT goal
 5. If intent is unclear, return "unknown"
+6. Handle indirect/complex problem statements (e.g., LeetCode questions)
+   where the algorithmic intent is implicit rather than explicit
 
 Author: Algorithm Recommender Research Team
-Version: 2.0.0
+Version: 3.0.0
 """
 
 import re
@@ -68,7 +76,7 @@ class SemanticTaskClassifier:
     """
 
     # Minimum confidence threshold
-    CONFIDENCE_THRESHOLD = 0.38
+    CONFIDENCE_THRESHOLD = 0.35
 
     # Intent patterns: (pattern, task_type, weight)
     # These capture semantic intent, not just keywords
@@ -89,6 +97,18 @@ class SemanticTaskClassifier:
             # Algorithm name patterns (standalone)
             (r'\b(quicksort|mergesort|heapsort)\s+(algorithm|implementation)', 0.95),
             (r'\bsorting\s+algorithm\b', 0.9),
+            # LeetCode-style indirect sorting signals
+            (r'\brotate\b.*\b(array|list)\b', 0.75),
+            (r'\bmerge\b.*\b(intervals?|sorted)\b', 0.8),
+            (r'\b(kth|k-th|k th)\s+(largest|smallest|big|small)\b', 0.85),
+            (r'\btop\s*k\b', 0.8),
+            (r'\bmedian\b.*\b(two|2)\s*(sorted)?\s*(arrays?|lists?)\b', 0.8),
+            (r'\bmerge\b.*\bsorted\b.*\b(list|array|linked)', 0.85),
+            (r'\b(wiggle|pancake|wave)\s*sort\b', 0.9),
+            (r'\bsort\s*(colors?|letters?|characters?)\b', 0.85),
+            (r'\blargest\s+number\b.*\b(form|arrange|concatenat)', 0.8),
+            (r'\bmeeting\s*rooms?\b', 0.75),
+            (r'\binterval\b.*\b(schedul|overlap|merge)\b', 0.75),
         ],
         TaskType.ARRAY_SEARCH: [
             # Strong array search intents
@@ -118,6 +138,18 @@ class SemanticTaskClassifier:
             (r'\b(stored|saved)\s+(in|as)\s+(an?\s+)?array\b', 0.6),
             (r'\barray\s+is\s+(already\s+)?sorted\b', 0.65),
             (r'\bif\b.*\bexists?\s+in\b', 0.75),
+            # LeetCode-style indirect array search signals
+            (r'\btwo\s+sum\b', 0.9),
+            (r'\breturn\s+(the\s+)?indices\b.*\b(add|sum|target)', 0.85),
+            (r'\btwo\s+numbers?\b.*\b(add\s+up|sum)\b.*\btarget\b', 0.85),
+            (r'\bcontains?\s+duplicate\b', 0.8),
+            (r'\bfind\b.*\b(peak|pivot|rotation\s*point|minimum)\b.*\b(array|list)\b', 0.8),
+            (r'\bsearch\b.*\brotated\b.*\b(sorted)?\s*(array|list)\b', 0.85),
+            (r'\b(missing|single|lonely)\s+(number|element)\b', 0.8),
+            (r'\bfirst\s+(and\s+last|missing)\b.*\b(position|number|element)', 0.8),
+            (r'\bmajority\s+element\b', 0.8),
+            (r'\bsearch\s+a\s+2d\b', 0.75),
+            (r'\bsearch\b.*\bmatrix\b', 0.7),
         ],
         TaskType.GRAPH_SEARCH: [
             # Strong graph search intents
@@ -135,6 +167,39 @@ class SemanticTaskClassifier:
             (r'\bminimum\s+(cost|distance|weight)\s+path', 0.9),
             (r'\bnavigat(e|ion)\b.*\b(from|to|between)', 0.75),
             (r'\badjacency\s+(list|matrix)', 0.9),
+            # LeetCode-style indirect graph search signals
+            (r'\bnumber\s+of\s+islands?\b', 0.9),
+            (r'\b(flood|bucket)\s+fill\b', 0.85),
+            (r'\bcourse\s+schedul(e|ing)\b', 0.85),
+            (r'\btopological\s+(sort|order)\b', 0.9),
+            (r'\bword\s+ladder\b', 0.85),
+            (r'\bclone\s+(a\s+)?graph\b', 0.9),
+            (r'\bnetwork\s+delay\b', 0.85),
+            (r'\b(detect|find)\s+(a\s+)?cycle\b.*\b(graph|directed|undirected)\b', 0.85),
+            (r'\bbipartite\b', 0.85),
+            (r'\bminimum\s+spanning\s+tree\b', 0.9),
+            (r'\b(kruskal|prim)\b', 0.9),
+            (r'\b(surrounded|captured)\s+regions?\b', 0.8),
+            (r'\bgrid\b.*\b(shortest|minimum|path|reach|travel)', 0.8),
+            (r'\bmaze\b', 0.8),
+            (r'\b(robot|person)\b.*\b(navigate|move|walk|path)\b', 0.7),
+            (r'\bneighbor(s|ing)?\s+(cells?|squares?|positions?)', 0.75),
+            (r'\b(4|8|four|eight)\s*(-|\s)?(directional|connected|neighbors?)', 0.8),
+            (r'\bunion\s*find\b', 0.85),
+            (r'\bdisjoint\s+set\b', 0.85),
+            (r'\bstrongly\s+connected\b', 0.9),
+            (r'\bcheapest\s+flight\b', 0.85),
+            (r'\bword\s+search\b.*\b(board|grid|matrix)\b', 0.8),
+            (r'\bopen\s+the\s+lock\b', 0.8),
+            (r'\bsliding\s+puzzle\b', 0.8),
+            (r'\brotting\s+oranges?\b', 0.85),
+            # Grid spread / adjacent cell patterns
+            (r'\badjacent\b.*\b(cell|orange|square|position)', 0.75),
+            (r'\b(grid|board)\b.*\b(adjacent|neighbor)', 0.75),
+            (r'\bevery\s+minute\b.*\b(adjacent|spread|rot)', 0.80),
+            (r'\bword\b.*\b(exist|found)\b.*\b(grid|board)', 0.80),
+            (r'\bsequentially\s+adjacent\b', 0.85),
+            (r'\bcells?\b.*\b(adjacent|neighbor|connected)', 0.75),
         ],
         TaskType.STRING_SEARCH: [
             # Strong string search intents
@@ -158,6 +223,33 @@ class SemanticTaskClassifier:
             (r'\bsearch\b.*\btext\b', 0.7),
             (r"'[^']+'\s*(in|within)\s*(text|document|string)", 0.8),
             (r'\bfind\b.*\btext\s*document', 0.75),
+            # LeetCode-style indirect string search signals
+            (r'\blongest\s+(common\s+)?(substring|subsequence|prefix|suffix)\b', 0.85),
+            (r'\b(minimum|smallest)\s+window\s+(substring|sub)', 0.9),
+            (r'\banagram\b', 0.85),
+            (r'\bpalindrom(e|ic)\b.*\b(substring|sub|string|check)', 0.8),
+            (r'\bregular\s+expression\s+match(ing)?\b', 0.9),
+            (r'\bwildcard\s+match(ing)?\b', 0.9),
+            (r'\b(edit|levenshtein)\s+distance\b', 0.85),
+            (r'\brepeated\s+(sub)?string\b', 0.8),
+            (r'\bstring\s+(compression|encoding|decoding)\b', 0.75),
+            (r'\bgroup\b.*\banagrams?\b', 0.85),
+            (r'\bvalid\s+parenthes[ei]s\b', 0.7),
+            (r'\bword\s+break\b', 0.75),
+            (r'\bimplement\s+str\s*str\b', 0.9),
+            (r'\bz[\s-]?algorithm\b', 0.9),
+            (r'\bstring\s+to\s+integer\b', 0.7),
+            (r'\breverse\s+(a\s+)?string\b', 0.7),
+            (r'\bcount\b.*\b(substrings?|anagrams?|palindromes?)\b', 0.8),
+            # Natural language string processing signals
+            (r'\bwindow\b.*\b(string|substring|contain|character)', 0.8),
+            (r'\bcontain\s+all\b.*\bcharacters?\b', 0.8),
+            (r'\bdocuments?\b.*\b(contain|keywords?|search|query)\b', 0.7),
+            (r'\bsearch\s+engine\b', 0.7),
+            (r'\bplain\s+text\b', 0.65),
+            (r'\bsequence\b.*\b(string|repeated|pattern|dna)\b', 0.75),
+            (r'\bstring\b.*\b(find|search|match|contain|window|length)\b', 0.7),
+            (r'\bsubsequences?\b', 0.7),
         ],
         TaskType.TREE_SEARCH: [
             # Strong tree search intents
@@ -173,6 +265,34 @@ class SemanticTaskClassifier:
             (r'\btree\s+node\b', 0.8),
             (r'\binsert\b.*\btree\b', 0.75),
             (r'\b(height|depth)\s+of\s+(the\s+)?tree\b', 0.8),
+            # LeetCode-style indirect tree search signals
+            (r'\bvalidate\b.*\b(binary\s+search\s+tree|bst)\b', 0.95),
+            (r'\b(maximum|max|minimum|min)\s+(depth|height)\b.*\b(binary\s+)?tree\b', 0.9),
+            (r'\b(level|zigzag)\s+order\s+traversal\b', 0.9),
+            (r'\bserialize\b.*\btree\b', 0.85),
+            (r'\bdeserialize\b.*\btree\b', 0.85),
+            (r'\blowest\s+common\s+ancestor\b', 0.9),
+            (r'\blca\b', 0.85),
+            (r'\bsymmetric\s+tree\b', 0.9),
+            (r'\binvert\b.*\b(binary\s+)?tree\b', 0.9),
+            (r'\bflatten\b.*\b(binary\s+)?tree\b', 0.85),
+            (r'\bpath\s+sum\b.*\btree\b', 0.85),
+            (r'\bdiameter\b.*\b(binary\s+)?tree\b', 0.9),
+            (r'\bbinary\s+tree\b.*\b(path|sum|diameter|depth|height|level|zigzag|right\s+side)', 0.85),
+            (r'\bconstruct\b.*\btree\b.*\b(inorder|preorder|postorder)', 0.9),
+            (r'\bkth\s+smallest\b.*\bbst\b', 0.9),
+            (r'\bcount\b.*\bnodes?\b.*\b(complete\s+)?(binary\s+)?tree\b', 0.8),
+            (r'\btree\b.*\b(right\s+side\s+view|boundary|vertical)', 0.85),
+            (r'\bn[\s-]?ary\s+tree\b', 0.85),
+            (r'\btrie\b.*\b(implement|insert|search|prefix)', 0.85),
+            (r'\bsegment\s+tree\b', 0.85),
+            (r'\bfenwick\s+tree\b', 0.85),
+            (r'\bbinary\s+indexed\s+tree\b', 0.85),
+            # Broad tree + search/find combinations
+            (r'\bsearch\b.*\b(binary\s+)?tree\b', 0.80),
+            (r'\b(binary\s+)?tree\b.*\bsearch\b', 0.80),
+            (r'\bfind\b.*\b(binary\s+)?tree\b', 0.75),
+            (r'\b(in|from|within)\s+(a\s+)?(binary\s+)?tree\b', 0.70),
         ],
     }
 
@@ -184,6 +304,10 @@ class SemanticTaskClassifier:
             (r'\bsearch\b(?!.*sort)', -0.3),
             (r'\bpath\b', -0.4),
             (r'\bpattern\b', -0.3),
+            (r'\btopological\s+(sort|order)\b', -0.8),  # topological sort is graph_search
+            (r'\bcourse\s+schedul', -0.6),               # course schedule is graph_search
+            (r'\bnumber\s+of\s+islands?\b', -0.5),
+            (r'\bgrid\b.*\b(path|reach|travel|flood)', -0.4),
         ],
         TaskType.ARRAY_SEARCH: [
             (r'\bquicksort\b', -0.5),  # quicksort is sorting, not search
@@ -192,20 +316,32 @@ class SemanticTaskClassifier:
             (r'\bpath\b', -0.4),
             (r'\bgraph\b', -0.5),
             (r'\btree\b(?!\s*search)', -0.3),
+            (r'\bsubstring\b', -0.3),
+            (r'\bpattern\s+match', -0.4),
+            (r'\banagram\b', -0.4),
+            (r'\bislands?\b', -0.3),
+            (r'\b(kth|k-th|k th)\s+(largest|smallest)\b', -0.5),  # kth is sorting
         ],
         TaskType.GRAPH_SEARCH: [
-            (r'\bsort\b', -0.4),
+            (r'\bsort\b(?!.*topological)', -0.4),
             (r'\barray\s+search\b', -0.5),
+            (r'\bsubstring\b', -0.3),
+            (r'\bpattern\s+match', -0.3),
+            (r'\bbinary\s+search\s+tree\b', -0.4),
         ],
         TaskType.STRING_SEARCH: [
             (r'\bsort\b', -0.4),
             (r'\bgraph\b', -0.4),
             (r'\barray\b(?!.*text)', -0.3),
+            (r'\bislands?\b', -0.3),
+            (r'\bbinary\s+search\s+tree\b', -0.3),
         ],
         TaskType.TREE_SEARCH: [
-            (r'\bsort\b', -0.3),
-            (r'\bgraph\b', -0.4),
-            (r'\barray\b', -0.3),
+            (r'\bsort\b(?!.*tree)', -0.3),
+            (r'\bgraph\b(?!.*tree)', -0.4),
+            (r'\barray\b(?!.*tree)', -0.3),
+            (r'\bislands?\b', -0.3),
+            (r'\bsubstring\b', -0.3),
         ],
     }
 
@@ -234,6 +370,320 @@ class SemanticTaskClassifier:
         # Sorting vs Search: explicit ordering output (but not if search algorithm is mentioned)
         (r'\b(sorted|ordered|arranged)\s+(array|list|output)(?!.*(binary|linear)\s+search)', TaskType.SORTING, TaskType.ARRAY_SEARCH,
          "Output ordering indicates sorting"),
+
+        # Topological sort → graph (not sorting)
+        (r'\btopological\s+(sort|order)', TaskType.GRAPH_SEARCH, TaskType.SORTING,
+         "Topological sort is a graph algorithm, not array sorting"),
+
+        # Grid/matrix traversal → graph
+        (r'\bgrid\b.*\b(traverse|path|reach|flood|fill)\b', TaskType.GRAPH_SEARCH, TaskType.ARRAY_SEARCH,
+         "Grid traversal is a graph search problem"),
+
+        # Anagram/palindrome → string (not array)
+        (r'\b(anagram|palindrom)', TaskType.STRING_SEARCH, TaskType.ARRAY_SEARCH,
+         "Anagram/palindrome processing is string search"),
+
+        # kth largest/smallest → sorting (not array_search)
+        (r'\b(kth|k-th|k th)\s+(largest|smallest)\b', TaskType.SORTING, TaskType.ARRAY_SEARCH,
+         "Kth largest/smallest requires sorting/selection, not search"),
+
+        # word + grid/board → graph_search (not array/string)
+        (r'\bword\b.*\b(grid|board)\b', TaskType.GRAPH_SEARCH, TaskType.ARRAY_SEARCH,
+         "Word search on a grid is a graph traversal problem"),
+        (r'\bword\b.*\b(grid|board)\b', TaskType.GRAPH_SEARCH, TaskType.STRING_SEARCH,
+         "Word search on a grid is a graph traversal problem"),
+    ]
+
+    # =========================================================================
+    # LAYER 2: Problem Archetype Recognition
+    # =========================================================================
+    # LeetCode-style problem fingerprints. Each archetype is a list of signal
+    # phrases that must ALL appear in the text (conjunction). When matched,
+    # they provide a strong task-type signal even if the problem statement
+    # is indirect or wrapped in a story.
+    #
+    # Format: (signal_phrases: List[str], task_type: TaskType, weight: float)
+    # =========================================================================
+    PROBLEM_ARCHETYPES = [
+        # --- ARRAY SEARCH archetypes ---
+        (["two", "sum", "target"], TaskType.ARRAY_SEARCH, 0.90),
+        (["two", "numbers", "add up"], TaskType.ARRAY_SEARCH, 0.90),
+        (["return", "indices", "target"], TaskType.ARRAY_SEARCH, 0.88),
+        (["contains", "duplicate"], TaskType.ARRAY_SEARCH, 0.90),
+        (["array", "contains", "duplicate"], TaskType.ARRAY_SEARCH, 0.92),
+        (["single", "number"], TaskType.ARRAY_SEARCH, 0.75),
+        (["missing", "number"], TaskType.ARRAY_SEARCH, 0.80),
+        (["majority", "element"], TaskType.ARRAY_SEARCH, 0.80),
+        (["peak", "element"], TaskType.ARRAY_SEARCH, 0.80),
+        (["search", "rotated", "sorted"], TaskType.ARRAY_SEARCH, 0.90),
+        (["first", "last", "position"], TaskType.ARRAY_SEARCH, 0.85),
+        (["find", "minimum", "rotated"], TaskType.ARRAY_SEARCH, 0.85),
+        (["search", "2d", "matrix"], TaskType.ARRAY_SEARCH, 0.80),
+        (["3sum"], TaskType.ARRAY_SEARCH, 0.85),
+        (["four", "sum"], TaskType.ARRAY_SEARCH, 0.80),
+        (["next", "permutation"], TaskType.ARRAY_SEARCH, 0.75),
+        (["find", "duplicate", "number"], TaskType.ARRAY_SEARCH, 0.80),
+        (["product", "except", "self"], TaskType.ARRAY_SEARCH, 0.70),
+
+        # --- SORTING archetypes ---
+        (["merge", "sorted", "list"], TaskType.SORTING, 0.88),
+        (["merge", "sorted", "array"], TaskType.SORTING, 0.88),
+        (["merge", "k", "sorted"], TaskType.SORTING, 0.90),
+        (["kth", "largest"], TaskType.SORTING, 0.95),
+        (["kth", "smallest"], TaskType.SORTING, 0.95),
+        (["top", "k", "frequent"], TaskType.SORTING, 0.85),
+        (["sort", "colors"], TaskType.SORTING, 0.90),
+        (["wiggle", "sort"], TaskType.SORTING, 0.90),
+        (["largest", "number", "form"], TaskType.SORTING, 0.85),
+        (["meeting", "rooms"], TaskType.SORTING, 0.80),
+        (["merge", "intervals"], TaskType.SORTING, 0.85),
+        (["insert", "interval"], TaskType.SORTING, 0.80),
+        (["rotate", "array"], TaskType.SORTING, 0.80),
+        (["relative", "sort"], TaskType.SORTING, 0.85),
+        (["sort", "array", "frequency"], TaskType.SORTING, 0.85),
+        (["pancake", "sort"], TaskType.SORTING, 0.90),
+        (["h-index"], TaskType.SORTING, 0.75),
+        (["maximum", "gap"], TaskType.SORTING, 0.75),
+
+        # --- GRAPH SEARCH archetypes ---
+        (["number", "of", "islands"], TaskType.GRAPH_SEARCH, 0.95),
+        (["course", "schedule"], TaskType.GRAPH_SEARCH, 0.90),
+        (["course", "prerequisites"], TaskType.GRAPH_SEARCH, 0.90),
+        (["word", "ladder"], TaskType.GRAPH_SEARCH, 0.90),
+        (["clone", "graph"], TaskType.GRAPH_SEARCH, 0.92),
+        (["network", "delay"], TaskType.GRAPH_SEARCH, 0.88),
+        (["cheapest", "flight"], TaskType.GRAPH_SEARCH, 0.88),
+        (["surrounded", "regions"], TaskType.GRAPH_SEARCH, 0.85),
+        (["rotting", "oranges"], TaskType.GRAPH_SEARCH, 0.88),
+        (["pacific", "atlantic"], TaskType.GRAPH_SEARCH, 0.85),
+        (["redundant", "connection"], TaskType.GRAPH_SEARCH, 0.85),
+        (["evaluate", "division"], TaskType.GRAPH_SEARCH, 0.80),
+        (["accounts", "merge"], TaskType.GRAPH_SEARCH, 0.80),
+        (["open", "lock"], TaskType.GRAPH_SEARCH, 0.85),
+        (["sliding", "puzzle"], TaskType.GRAPH_SEARCH, 0.85),
+        (["alien", "dictionary"], TaskType.GRAPH_SEARCH, 0.88),
+        (["shortest", "path", "grid"], TaskType.GRAPH_SEARCH, 0.90),
+        (["minimum", "effort", "path"], TaskType.GRAPH_SEARCH, 0.88),
+        (["walls", "gates"], TaskType.GRAPH_SEARCH, 0.85),
+        (["keys", "rooms"], TaskType.GRAPH_SEARCH, 0.80),
+        (["find", "celebrity"], TaskType.GRAPH_SEARCH, 0.75),
+        (["cycle", "directed", "graph"], TaskType.GRAPH_SEARCH, 0.90),
+        (["bipartite", "graph"], TaskType.GRAPH_SEARCH, 0.90),
+        (["shortest", "bridge"], TaskType.GRAPH_SEARCH, 0.85),
+        (["flood", "fill"], TaskType.GRAPH_SEARCH, 0.88),
+        (["robot", "path", "grid"], TaskType.GRAPH_SEARCH, 0.85),
+        (["maze", "path"], TaskType.GRAPH_SEARCH, 0.85),
+        (["word", "search", "board"], TaskType.GRAPH_SEARCH, 0.85),
+        (["word", "exists", "grid"], TaskType.GRAPH_SEARCH, 0.85),
+        (["word", "adjacent", "cells"], TaskType.GRAPH_SEARCH, 0.85),
+        (["connected", "components"], TaskType.GRAPH_SEARCH, 0.90),
+        (["minimum", "spanning", "tree"], TaskType.GRAPH_SEARCH, 0.92),
+        (["fresh", "rotten"], TaskType.GRAPH_SEARCH, 0.88),
+        (["orange", "adjacent", "rotten"], TaskType.GRAPH_SEARCH, 0.88),
+        (["grid", "cell", "values"], TaskType.GRAPH_SEARCH, 0.60),
+        (["grid", "minute", "adjacent"], TaskType.GRAPH_SEARCH, 0.85),
+
+        # --- STRING SEARCH archetypes ---
+        (["longest", "substring", "without"], TaskType.STRING_SEARCH, 0.90),
+        (["longest", "common", "subsequence"], TaskType.STRING_SEARCH, 0.88),
+        (["longest", "common", "prefix"], TaskType.STRING_SEARCH, 0.90),
+        (["longest", "palindromic", "substring"], TaskType.STRING_SEARCH, 0.90),
+        (["minimum", "window", "substring"], TaskType.STRING_SEARCH, 0.92),
+        (["group", "anagrams"], TaskType.STRING_SEARCH, 0.90),
+        (["valid", "anagram"], TaskType.STRING_SEARCH, 0.88),
+        (["regular", "expression", "matching"], TaskType.STRING_SEARCH, 0.90),
+        (["wildcard", "matching"], TaskType.STRING_SEARCH, 0.88),
+        (["edit", "distance"], TaskType.STRING_SEARCH, 0.88),
+        (["word", "break"], TaskType.STRING_SEARCH, 0.80),
+        (["repeated", "substring"], TaskType.STRING_SEARCH, 0.85),
+        (["string", "integer"], TaskType.STRING_SEARCH, 0.70),
+        (["implement", "strstr"], TaskType.STRING_SEARCH, 0.90),
+        (["count", "say"], TaskType.STRING_SEARCH, 0.75),
+        (["decode", "string"], TaskType.STRING_SEARCH, 0.75),
+        (["palindrome", "pairs"], TaskType.STRING_SEARCH, 0.85),
+        (["valid", "parentheses"], TaskType.STRING_SEARCH, 0.75),
+        (["remove", "invalid", "parentheses"], TaskType.STRING_SEARCH, 0.75),
+        (["find", "anagram", "indices"], TaskType.STRING_SEARCH, 0.88),
+        (["permutation", "string"], TaskType.STRING_SEARCH, 0.80),
+        (["multiply", "strings"], TaskType.STRING_SEARCH, 0.70),
+        (["minimum", "window"], TaskType.STRING_SEARCH, 0.88),
+        (["window", "contain", "characters"], TaskType.STRING_SEARCH, 0.88),
+        (["find", "documents", "contain"], TaskType.STRING_SEARCH, 0.75),
+        (["search", "engine", "documents"], TaskType.STRING_SEARCH, 0.80),
+        (["keywords", "documents"], TaskType.STRING_SEARCH, 0.75),
+        (["repeated", "subsequence"], TaskType.STRING_SEARCH, 0.85),
+        (["dna", "sequence"], TaskType.STRING_SEARCH, 0.80),
+        (["sequence", "string", "find"], TaskType.STRING_SEARCH, 0.75),
+
+        # --- TREE SEARCH archetypes ---
+        (["validate", "binary", "search", "tree"], TaskType.TREE_SEARCH, 0.95),
+        (["maximum", "depth", "binary", "tree"], TaskType.TREE_SEARCH, 0.95),
+        (["minimum", "depth", "binary", "tree"], TaskType.TREE_SEARCH, 0.92),
+        (["binary", "tree", "level", "order"], TaskType.TREE_SEARCH, 0.92),
+        (["zigzag", "level", "order"], TaskType.TREE_SEARCH, 0.90),
+        (["symmetric", "tree"], TaskType.TREE_SEARCH, 0.92),
+        (["invert", "binary", "tree"], TaskType.TREE_SEARCH, 0.92),
+        (["flatten", "binary", "tree"], TaskType.TREE_SEARCH, 0.90),
+        (["lowest", "common", "ancestor"], TaskType.TREE_SEARCH, 0.92),
+        (["serialize", "deserialize", "tree"], TaskType.TREE_SEARCH, 0.90),
+        (["binary", "tree", "right", "side"], TaskType.TREE_SEARCH, 0.90),
+        (["path", "sum", "tree"], TaskType.TREE_SEARCH, 0.88),
+        (["diameter", "binary", "tree"], TaskType.TREE_SEARCH, 0.90),
+        (["construct", "tree", "traversal"], TaskType.TREE_SEARCH, 0.88),
+        (["kth", "smallest", "bst"], TaskType.TREE_SEARCH, 0.90),
+        (["count", "complete", "tree", "nodes"], TaskType.TREE_SEARCH, 0.85),
+        (["binary", "tree", "paths"], TaskType.TREE_SEARCH, 0.85),
+        (["subtree", "another", "tree"], TaskType.TREE_SEARCH, 0.88),
+        (["same", "tree"], TaskType.TREE_SEARCH, 0.85),
+        (["balanced", "binary", "tree"], TaskType.TREE_SEARCH, 0.90),
+        (["recover", "binary", "search", "tree"], TaskType.TREE_SEARCH, 0.92),
+        (["populating", "next", "right", "pointers"], TaskType.TREE_SEARCH, 0.85),
+        (["binary", "tree", "maximum", "path", "sum"], TaskType.TREE_SEARCH, 0.90),
+    ]
+
+    # =========================================================================
+    # LAYER 3: Data Structure Implications
+    # =========================================================================
+    # When a particular data structure is mentioned, it implies a task domain
+    # even if no explicit algorithmic keyword appears. These act as BIAS signals
+    # (lower weight) rather than definitive classifiers.
+    #
+    # Format: (regex_pattern, task_type, weight)
+    # =========================================================================
+    DATA_STRUCTURE_IMPLICATIONS = [
+        # Graph-implying structures
+        (r'\b(2d|two[\s-]?dimensional)\s+(grid|matrix|board)\b', TaskType.GRAPH_SEARCH, 0.60),
+        (r'\bgrid\s+of\s+(0s?\s+and\s+1s?|ones?\s+and\s+zeros?|cells?)', TaskType.GRAPH_SEARCH, 0.65),
+        (r'\bmatrix\b.*\b(adjacent|neighbor|connected)', TaskType.GRAPH_SEARCH, 0.60),
+        (r'\b(cities|towns|stations|airports)\b.*\b(connected|roads?|flights?|routes?)', TaskType.GRAPH_SEARCH, 0.65),
+        (r'\b(rooms?|doors?)\b.*\b(connected|keys?|locked)', TaskType.GRAPH_SEARCH, 0.55),
+        (r'\bmap\b.*\b(cities|roads?|routes?|paths?)', TaskType.GRAPH_SEARCH, 0.60),
+        (r'\b(social|friend)\s+network\b', TaskType.GRAPH_SEARCH, 0.60),
+        (r'\bdependenc(y|ies)\b.*\b(between|among)', TaskType.GRAPH_SEARCH, 0.60),
+        (r'\bprerequisites?\b', TaskType.GRAPH_SEARCH, 0.55),
+
+        # Tree-implying structures
+        (r'\b(binary\s+)?tree\b(?!.*\bgraph\b)', TaskType.TREE_SEARCH, 0.60),
+        (r'\b(root|leaf)\b.*\b(node|element|value)\b', TaskType.TREE_SEARCH, 0.55),
+        (r'\bhierarch(y|ical)\b.*\b(structure|data|organization)', TaskType.TREE_SEARCH, 0.55),
+        (r'\b(parent|child|sibling)\s+(nodes?|elements?)', TaskType.TREE_SEARCH, 0.55),
+        (r'\bheap\b(?!.*sort)', TaskType.TREE_SEARCH, 0.50),
+        (r'\bleft\s+(and|or)\s+right\s+(child|subtree|node)', TaskType.TREE_SEARCH, 0.60),
+
+        # String-implying structures
+        (r'\b(string|text|document|paragraph|sentence)\b', TaskType.STRING_SEARCH, 0.40),
+        (r'\b(character|char)\s*(array|sequence|stream)', TaskType.STRING_SEARCH, 0.50),
+        (r'\b(words?|tokens?)\b.*\b(dictionary|vocabulary|lexicon)', TaskType.STRING_SEARCH, 0.50),
+        (r'\bDNA\s+(sequence|string)\b', TaskType.STRING_SEARCH, 0.55),
+        (r'\b(lowercase|uppercase|alphabetic)\s+(letters?|characters?)', TaskType.STRING_SEARCH, 0.45),
+
+        # Sorting-implying structures
+        (r'\b(linked\s+list)\b.*\b(sort|merge|order)', TaskType.SORTING, 0.60),
+        (r'\b(intervals?|ranges?)\b.*\b(overlap|merge|schedule)', TaskType.SORTING, 0.55),
+        (r'\bpriority\s+queue\b', TaskType.SORTING, 0.50),
+        (r'\b(unsorted|unordered)\s+(array|list|data)', TaskType.SORTING, 0.50),
+
+        # Array search-implying structures
+        (r'\b(sorted|ordered)\s+(array|list)\b(?!.*\b(sort|merge|arrange)\b)', TaskType.ARRAY_SEARCH, 0.55),
+        (r'\bhash\s*(map|table|set)\b', TaskType.ARRAY_SEARCH, 0.45),
+        (r'\blookup\s+table\b', TaskType.ARRAY_SEARCH, 0.50),
+    ]
+
+    # =========================================================================
+    # LAYER 4: Computational Goal Composition
+    # =========================================================================
+    # Compound rules that combine a GOAL (verb/adjective) with a DATA CONTEXT
+    # to infer task type. Both components must match for the rule to fire.
+    # This catches indirect problem statements where neither the goal nor
+    # the context alone is sufficient to classify.
+    #
+    # Format: (goal_regex, context_regex, task_type, weight)
+    # =========================================================================
+    COMPUTATIONAL_GOAL_RULES = [
+        # --- Array Search goals ---
+        # "find/return + index/position" + "array/list" → array_search
+        (r'\b(find|return|get|compute)\b.*\b(index|indices|position)\b',
+         r'\b(array|list|nums|numbers?)\b', TaskType.ARRAY_SEARCH, 0.80),
+        # "check/determine + exists/contains" + "collection" → array_search
+        (r'\b(check|determine|verify|test)\b.*\b(exist|contain|present|found)\b',
+         r'\b(array|list|collection|set|database)\b', TaskType.ARRAY_SEARCH, 0.80),
+        # "count" + "occurrences" + "array" → array_search
+        (r'\bcount\b.*\b(occurrence|frequenc|how\s+many)\b',
+         r'\b(array|list|nums)\b', TaskType.ARRAY_SEARCH, 0.70),
+        # "find" + "pair/triplet" + "sum/target" → array_search
+        (r'\bfind\b.*\b(pair|triplet|two|three)\b',
+         r'\b(sum|target|equal|add)\b', TaskType.ARRAY_SEARCH, 0.80),
+
+        # --- Sorting goals ---
+        # "order/arrange/rank" + "elements/items" → sorting
+        (r'\b(order|arrange|rank|prioritize|organize)\b',
+         r'\b(elements?|items?|records?|entries|data|numbers?)\b', TaskType.SORTING, 0.75),
+        # "kth/top-k" + "largest/smallest/frequent" → sorting
+        (r'\b(kth|k-th|k th|top[\s-]?k)\b',
+         r'\b(largest|smallest|frequent|element|minimum|maximum)\b', TaskType.SORTING, 0.85),
+        # "merge" + "sorted" → sorting
+        (r'\bmerge\b',
+         r'\bsorted\b', TaskType.SORTING, 0.80),
+        # "reorder/rearrange" + "based on" → sorting
+        (r'\b(reorder|rearrange|reorganize|redistribute)\b',
+         r'\b(based\s+on|according\s+to|by)\b', TaskType.SORTING, 0.75),
+
+        # --- Graph Search goals ---
+        # "shortest/minimum" + "path/distance/cost" → graph_search
+        (r'\b(shortest|minimum|cheapest|fastest|optimal)\b',
+         r'\b(path|distance|cost|route|way|journey)\b', TaskType.GRAPH_SEARCH, 0.85),
+        # "traverse/visit" + "all/every" + "nodes/cells" → graph_search
+        (r'\b(traverse|visit|explore|reach)\b.*\b(all|every|each)\b',
+         r'\b(nodes?|cells?|vertices|rooms?|squares?|cities)\b', TaskType.GRAPH_SEARCH, 0.80),
+        # "connected/reachable" + "from/to" → graph_search
+        (r'\b(connected|reachable|accessible)\b',
+         r'\b(from|to|between|component)\b', TaskType.GRAPH_SEARCH, 0.75),
+        # "detect/find + cycle" → graph_search
+        (r'\b(detect|find|check)\b.*\bcycle\b',
+         r'\b(graph|directed|undirected|linked|list)\b', TaskType.GRAPH_SEARCH, 0.80),
+        # "order" + "dependencies/prerequisites" → graph_search (topological)
+        (r'\b(order|sequence|schedule)\b',
+         r'\b(dependenc|prerequisit|before|after|precede)\b', TaskType.GRAPH_SEARCH, 0.80),
+        # "fill/spread/propagate" + "grid/matrix" → graph_search
+        (r'\b(fill|spread|propagate|infect|rot|expand)\b',
+         r'\b(grid|matrix|board|map|area|region)\b', TaskType.GRAPH_SEARCH, 0.80),
+        # "count" + "islands/regions/components" → graph_search
+        (r'\bcount\b',
+         r'\b(islands?|regions?|components?|groups?|clusters?)\b', TaskType.GRAPH_SEARCH, 0.85),
+
+        # --- String Search goals ---
+        # "longest/shortest" + "substring/subsequence" → string_search
+        (r'\b(longest|shortest|maximum|minimum)\b',
+         r'\b(substring|subsequence|prefix|suffix|palindrom)\b', TaskType.STRING_SEARCH, 0.85),
+        # "match/find" + "pattern/regex" → string_search
+        (r'\b(match|find|search|detect|locate)\b',
+         r'\b(pattern|regex|substring|anagram|palindrom)\b', TaskType.STRING_SEARCH, 0.80),
+        # "group/categorize" + "anagrams/strings" → string_search
+        (r'\b(group|categorize|classify|cluster)\b',
+         r'\b(anagram|string|word)\b', TaskType.STRING_SEARCH, 0.80),
+        # "encode/decode/compress" + "string" → string_search
+        (r'\b(encode|decode|compress|decompress|encrypt|decrypt)\b',
+         r'\b(string|text|message|word)\b', TaskType.STRING_SEARCH, 0.70),
+        # "replace/transform" + "characters/string" → string_search
+        (r'\b(replace|transform|convert|substitute)\b',
+         r'\b(character|string|letter|word|text)\b', TaskType.STRING_SEARCH, 0.65),
+
+        # --- Tree Search goals ---
+        # "validate/check/verify" + "tree/BST" → tree_search
+        (r'\b(validate|check|verify|determine)\b',
+         r'\b(tree|bst|binary\s+search|balanced|symmetric)\b', TaskType.TREE_SEARCH, 0.85),
+        # "depth/height/diameter" + "tree" → tree_search
+        (r'\b(depth|height|diameter|width|level)\b',
+         r'\b(tree|binary|bst|node)\b', TaskType.TREE_SEARCH, 0.80),
+        # "invert/flatten/serialize" + "tree" → tree_search
+        (r'\b(invert|flatten|serialize|deserialize|mirror|reconstruct|construct)\b',
+         r'\b(tree|binary|bst)\b', TaskType.TREE_SEARCH, 0.85),
+        # "ancestor/descendant" + "node/tree" → tree_search
+        (r'\b(ancestor|descendant|parent|child|sibling)\b',
+         r'\b(node|tree|binary|bst)\b', TaskType.TREE_SEARCH, 0.80),
+        # "traverse" + "tree/inorder/preorder" → tree_search
+        (r'\b(traverse|traversal|walk|iterate)\b',
+         r'\b(tree|inorder|preorder|postorder|level\s+order|binary|bst)\b', TaskType.TREE_SEARCH, 0.85),
     ]
 
     def __init__(self):
@@ -259,6 +709,19 @@ class SemanticTaskClassifier:
         self._compiled_disambiguation = [
             (re.compile(pattern, re.IGNORECASE), prefer, reject, reason)
             for pattern, prefer, reject, reason in self.DISAMBIGUATION_RULES
+        ]
+
+        # Compile Layer 3: Data Structure Implications
+        self._compiled_structure = [
+            (re.compile(pattern, re.IGNORECASE), task_type, weight)
+            for pattern, task_type, weight in self.DATA_STRUCTURE_IMPLICATIONS
+        ]
+
+        # Compile Layer 4: Computational Goal Rules
+        self._compiled_goals = [
+            (re.compile(goal, re.IGNORECASE), re.compile(context, re.IGNORECASE),
+             task_type, weight)
+            for goal, context, task_type, weight in self.COMPUTATIONAL_GOAL_RULES
         ]
 
     def _preprocess_text(self, text: str) -> str:
@@ -347,6 +810,90 @@ class SemanticTaskClassifier:
 
         return scores
 
+    def _match_problem_archetypes(self, text: str) -> Tuple[Dict[TaskType, float], List[str]]:
+        """
+        Layer 2: Problem Archetype Recognition.
+
+        Matches known problem fingerprints (e.g., LeetCode-style problems)
+        by checking if ALL signal phrases in an archetype co-occur in the text.
+        This catches indirect problem statements where the algorithmic intent
+        is implicit (e.g., "return indices of two numbers that add up to target"
+        → array_search, even though no search keyword appears).
+
+        Returns:
+            Tuple of (scores dict, reasoning list)
+        """
+        scores = {task: 0.0 for task in TaskType if task != TaskType.UNKNOWN}
+        reasoning = []
+
+        for signals, task_type, weight in self.PROBLEM_ARCHETYPES:
+            # All signal phrases must appear in the text (conjunction match)
+            if all(signal.lower() in text for signal in signals):
+                # Take the max weight if multiple archetypes match same task
+                if weight > scores[task_type]:
+                    scores[task_type] = weight
+                    reasoning.append(
+                        f"Archetype match: [{', '.join(signals)}] → {task_type.value}"
+                    )
+
+        return scores, reasoning
+
+    def _match_structure_implications(self, text: str) -> Dict[TaskType, float]:
+        """
+        Layer 3: Data Structure Implication scoring.
+
+        When a data structure is mentioned, it implies a task domain even if
+        no explicit algorithmic keyword appears. These act as bias signals
+        (lower weight) rather than definitive classifiers.
+
+        For example:
+        - "2D grid of 0s and 1s" → graph_search (BFS/DFS on grid)
+        - "binary tree with left and right children" → tree_search
+        - "sorted linked list" → sorting (merge operation)
+
+        Returns:
+            Scores dict with accumulated structural bias.
+        """
+        scores = {task: 0.0 for task in TaskType if task != TaskType.UNKNOWN}
+
+        for regex, task_type, weight in self._compiled_structure:
+            if regex.search(text):
+                scores[task_type] = max(scores[task_type], weight)
+
+        return scores
+
+    def _match_computational_goals(self, text: str) -> Tuple[Dict[TaskType, float], List[str]]:
+        """
+        Layer 4: Computational Goal Composition.
+
+        Combines a GOAL (verb/adjective) with a DATA CONTEXT to infer task type.
+        Both the goal regex and the context regex must match for the rule to fire.
+        This catches indirect problem statements where neither the goal nor
+        the context alone is sufficient.
+
+        For example:
+        - "find" + "index" + "array" → array_search
+        - "shortest" + "path" → graph_search
+        - "longest" + "substring" → string_search
+        - "validate" + "tree" → tree_search
+
+        Returns:
+            Tuple of (scores dict, reasoning list)
+        """
+        scores = {task: 0.0 for task in TaskType if task != TaskType.UNKNOWN}
+        reasoning = []
+
+        for goal_regex, context_regex, task_type, weight in self._compiled_goals:
+            if goal_regex.search(text) and context_regex.search(text):
+                if weight > scores[task_type]:
+                    scores[task_type] = weight
+                    reasoning.append(
+                        f"Goal composition: {task_type.value} "
+                        f"(goal+context match, weight={weight:.2f})"
+                    )
+
+        return scores, reasoning
+
     def _apply_disambiguation(
         self,
         text: str,
@@ -408,6 +955,15 @@ class SemanticTaskClassifier:
         """
         Classify a problem statement into an algorithmic task type.
 
+        Uses a 4-layer classification pipeline:
+          Layer 1: Intent pattern matching (regex verb+object)
+          Layer 2: Problem archetype recognition (LeetCode fingerprints)
+          Layer 3: Data structure implication (structural bias)
+          Layer 4: Computational goal composition (goal+context)
+
+        Scores from all layers are blended with diminishing-return capping
+        before disambiguation and final task determination.
+
         Args:
             problem_statement: The problem description text.
 
@@ -427,29 +983,102 @@ class SemanticTaskClassifier:
         # Extract core intent from verbose text
         core_intent = self._extract_core_intent(text)
 
-        # Calculate scores using both full text and core intent
+        # =====================================================================
+        # Layer 1: Intent Pattern Matching
+        # =====================================================================
         full_scores = self._calculate_task_scores(text)
         intent_scores = self._calculate_task_scores(core_intent)
 
-        # Combine scores (weight core intent higher for long texts)
+        # Combine full text + core intent (weight intent higher for long texts)
         text_length = len(problem_statement)
         intent_weight = min(0.7, 0.4 + (text_length / 1000) * 0.3)
 
-        combined_scores = {}
+        layer1_scores = {}
         for task in full_scores:
-            combined_scores[task] = (
+            layer1_scores[task] = (
                 full_scores[task] * (1 - intent_weight) +
                 intent_scores[task] * intent_weight
             )
 
-        # Apply disambiguation
-        combined_scores, disambig_reasoning = self._apply_disambiguation(text, combined_scores)
+        # =====================================================================
+        # Layer 2: Problem Archetype Recognition
+        # =====================================================================
+        archetype_scores, archetype_reasoning = self._match_problem_archetypes(text)
 
-        # Determine dominant task
-        best_task, confidence, task_reasoning = self._determine_dominant_task(combined_scores)
+        # =====================================================================
+        # Layer 3: Data Structure Implications
+        # =====================================================================
+        structure_scores = self._match_structure_implications(text)
 
-        # Combine all reasoning
-        all_reasoning = task_reasoning + disambig_reasoning
+        # =====================================================================
+        # Layer 4: Computational Goal Composition
+        # =====================================================================
+        goal_scores, goal_reasoning = self._match_computational_goals(text)
+
+        # =====================================================================
+        # Score Blending
+        # =====================================================================
+        # Blend all layers with an adaptive strategy:
+        #
+        # If a strong archetype match exists (>= 0.85), it indicates a known
+        # problem fingerprint — we trust it more heavily, since indirect
+        # problems often fool Layer 1 patterns.
+        #
+        # Otherwise, Layer 1 is the base signal with additive boosts from
+        # Layers 2-4.
+        #
+        # Blending weights (no archetype override):
+        #   archetype:  0.40  (strong signal — known problem fingerprint)
+        #   structure:  0.25  (moderate bias — data structure context)
+        #   goal:       0.35  (strong signal — goal+context composition)
+        #
+        # With archetype override (any archetype >= 0.85):
+        #   The archetype score directly competes with Layer 1, and the
+        #   final score = max(layer1, archetype) + structure + goal boosts.
+        has_strong_archetype = any(
+            s >= 0.85 for s in archetype_scores.values()
+        )
+
+        combined_scores = {}
+        for task in layer1_scores:
+            base = layer1_scores[task]
+            archetype_val = archetype_scores.get(task, 0.0)
+            structure_boost = structure_scores.get(task, 0.0) * 0.25
+            goal_boost = goal_scores.get(task, 0.0) * 0.35
+
+            if has_strong_archetype:
+                # Archetype-aware blending: let archetype compete directly
+                # with Layer 1 via max, then add structural + goal boosts.
+                # This allows "kth largest" archetype (sorting=0.95) to beat
+                # Layer 1's "find element in array" (array_search=1.0).
+                core = max(base, archetype_val)
+                combined = core + structure_boost + goal_boost
+            else:
+                # Standard additive blending
+                archetype_boost = archetype_val * 0.40
+                combined = base + archetype_boost + structure_boost + goal_boost
+
+            combined_scores[task] = min(1.0, max(0.0, combined))
+
+        # =====================================================================
+        # Disambiguation + Final Decision
+        # =====================================================================
+        combined_scores, disambig_reasoning = self._apply_disambiguation(
+            text, combined_scores
+        )
+
+        best_task, confidence, task_reasoning = self._determine_dominant_task(
+            combined_scores
+        )
+
+        # Combine all reasoning (keep it concise)
+        all_reasoning = task_reasoning
+        # Add top archetype/goal reasoning (most informative for user)
+        if archetype_reasoning:
+            all_reasoning.append(archetype_reasoning[0])
+        if goal_reasoning:
+            all_reasoning.append(goal_reasoning[0])
+        all_reasoning.extend(disambig_reasoning)
 
         return ClassificationResult(
             task_type=best_task.value,
@@ -504,6 +1133,9 @@ def detect_task_semantic(problem_statement: str) -> str:
 # Test cases for validation
 if __name__ == "__main__":
     test_cases = [
+        # =================================================================
+        # BASIC / DIRECT TESTS
+        # =================================================================
         # Sorting
         ("I need to sort an array of integers in ascending order.", "sorting"),
         ("Arrange these numbers from smallest to largest: 5, 2, 8, 1, 9", "sorting"),
@@ -529,10 +1161,94 @@ if __name__ == "__main__":
         ("Perform inorder traversal of the BST", "tree_search"),
         ("Find a value in an AVL tree", "tree_search"),
 
-        # Complex/verbose cases
+        # =================================================================
+        # LEETCODE-STYLE INDIRECT TESTS
+        # =================================================================
+        # Two Sum (array_search)
+        ("Given an array of integers, return indices of the two numbers "
+         "that add up to a specific target.", "array_search"),
+
+        # Merge K Sorted Lists (sorting)
+        ("Merge k sorted linked lists and return it as one sorted list.", "sorting"),
+
+        # Number of Islands (graph_search)
+        ("Given a 2d grid map of '1's and '0's, count the number of islands.",
+         "graph_search"),
+
+        # Validate BST (tree_search)
+        ("Given a binary tree, determine if it is a valid binary search tree.",
+         "tree_search"),
+
+        # Course Schedule (graph_search)
+        ("There are a total of numCourses courses you have to take. Some courses "
+         "have prerequisites. Determine if you can finish all courses.",
+         "graph_search"),
+
+        # Word Search on a board (graph_search)
+        ("Given a 2D board and a word, find if the word exists in the grid. "
+         "The word can be constructed from sequentially adjacent cells.",
+         "graph_search"),
+
+        # Maximum Depth of Binary Tree (tree_search)
+        ("Given a binary tree, find its maximum depth. The maximum depth is "
+         "the number of nodes along the longest path from the root node.",
+         "tree_search"),
+
+        # Minimum Window Substring (string_search)
+        ("Given a string S and a string T, find the minimum window in S "
+         "which will contain all the characters in T.", "string_search"),
+
+        # Kth Largest Element (sorting)
+        ("Find the kth largest element in an unsorted array.", "sorting"),
+
+        # Rotate Array (sorting)
+        ("Given an array, rotate the array to the right by k steps.", "sorting"),
+
+        # Longest Substring Without Repeating Characters (string_search)
+        ("Given a string, find the length of the longest substring "
+         "without repeating characters.", "string_search"),
+
+        # Contains Duplicate (array_search)
+        ("Given an array of integers, find if the array contains any duplicates.",
+         "array_search"),
+
+        # Invert Binary Tree (tree_search)
+        ("Invert a binary tree.", "tree_search"),
+
+        # Lowest Common Ancestor (tree_search)
+        ("Given a binary search tree, find the lowest common ancestor "
+         "of two given nodes.", "tree_search"),
+
+        # Rotting Oranges (graph_search)
+        ("In a given grid, each cell can have one of three values. Every minute, "
+         "any fresh orange adjacent to a rotten orange becomes rotten.",
+         "graph_search"),
+
+        # Group Anagrams (string_search)
+        ("Given an array of strings, group anagrams together.", "string_search"),
+
+        # Flood Fill (graph_search)
+        ("An image is represented by a 2D array. Perform a flood fill "
+         "starting from the given pixel.", "graph_search"),
+
+        # Merge Intervals (sorting)
+        ("Given a collection of intervals, merge all overlapping intervals.",
+         "sorting"),
+
+        # Edit Distance (string_search)
+        ("Given two words, find the minimum number of operations required to "
+         "convert one word to the other (edit distance).", "string_search"),
+
+        # Symmetric Tree (tree_search)
+        ("Given a binary tree, check whether it is a mirror of itself "
+         "(symmetric tree).", "tree_search"),
+
+        # =================================================================
+        # COMPLEX / VERBOSE CASES
+        # =================================================================
         ("""
         I have a large dataset of customer records stored in an array. Each record
-        contains a customer ID. I need to quickly determine if a customer with a 
+        contains a customer ID. I need to quickly determine if a customer with a
         specific ID exists in our database. The array is already sorted by ID.
         """, "array_search"),
 
@@ -547,27 +1263,54 @@ if __name__ == "__main__":
         certain keywords. Given a query with multiple words, find which documents
         contain all of them. The documents are plain text files.
         """, "string_search"),
+
+        ("""
+        I have a hierarchical organization structure stored as a BST where each
+        node represents an employee. I need to find if a specific employee ID
+        exists in our organization tree.
+        """, "tree_search"),
+
+        ("""
+        We need to schedule university courses such that no student has
+        conflicting times. Some courses depend on others as prerequisites.
+        Can all courses be completed?
+        """, "graph_search"),
+
+        ("""
+        Given a DNA sequence as a string, find all repeated subsequences of
+        length 10 that occur more than once.
+        """, "string_search"),
     ]
 
     print("=" * 70)
-    print("SEMANTIC TASK CLASSIFIER - TEST SUITE")
+    print("SEMANTIC TASK CLASSIFIER v3.0 - COMPREHENSIVE TEST SUITE")
     print("=" * 70)
 
     classifier = SemanticTaskClassifier()
     correct = 0
+    failures = []
 
     for statement, expected in test_cases:
         result = classifier.classify(statement)
         status = "✅" if result.task_type == expected else "❌"
         if result.task_type == expected:
             correct += 1
+        else:
+            failures.append((statement[:60], expected, result.task_type, result.confidence))
 
         print(f"\n{status} Expected: {expected}, Got: {result.task_type}")
         print(f"   Confidence: {result.confidence:.2f}")
-        print(f"   Statement: {statement[:60]}...")
-        for r in result.reasoning[:2]:
+        print(f"   Statement: {statement.strip()[:70]}...")
+        for r in result.reasoning[:3]:
             print(f"   - {r}")
 
+    total = len(test_cases)
     print(f"\n{'=' * 70}")
-    print(f"ACCURACY: {correct}/{len(test_cases)} ({100*correct/len(test_cases):.1f}%)")
+    print(f"ACCURACY: {correct}/{total} ({100*correct/total:.1f}%)")
+
+    if failures:
+        print(f"\nFAILURES ({len(failures)}):")
+        for stmt, exp, got, conf in failures:
+            print(f"  '{stmt}...' → expected={exp}, got={got} (conf={conf:.2f})")
+
     print("=" * 70)

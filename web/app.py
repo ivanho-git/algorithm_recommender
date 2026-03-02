@@ -2053,8 +2053,8 @@ if __name__ == '__main__':
 
     # Load models
     if load_models():
-        print("\n🚀 Starting server at http://localhost:5175")
+        print("\n[START] Starting server at http://localhost:5175")
         print("   Press Ctrl+C to stop\n")
         app.run(debug=True, host='0.0.0.0', port=5175)
     else:
-        print("\n❌ Failed to load models. Please run train_all.py first.")
+        print("\n[ERROR] Failed to load models. Please run train_all.py first.")

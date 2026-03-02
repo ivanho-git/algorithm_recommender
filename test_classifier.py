@@ -46,6 +46,22 @@ def main():
         ("Dijkstra's algorithm for weighted graphs", "graph_search"),
         ("trie data structure for autocomplete", "string_search"),
         ("AVL tree operations", "tree_search"),
+
+        # LeetCode-style indirect problem statements
+        ("Given an array of integers, return indices of the two numbers "
+         "that add up to a specific target.", "array_search"),
+        ("Merge k sorted linked lists and return it as one sorted list.", "sorting"),
+        ("Given a 2d grid map of '1's and '0's, count the number of islands.", "graph_search"),
+        ("Given a binary tree, determine if it is a valid binary search tree.", "tree_search"),
+        ("There are courses with prerequisites. Can all courses be completed?", "graph_search"),
+        ("Given a 2D board and a word, find if the word exists in the grid.", "graph_search"),
+        ("Given a binary tree, find its maximum depth.", "tree_search"),
+        ("Find the kth largest element in an unsorted array.", "sorting"),
+        ("Given a string, find the longest substring without repeating characters.", "string_search"),
+        ("Given an array of integers, find if the array contains any duplicates.", "array_search"),
+        ("Invert a binary tree.", "tree_search"),
+        ("Given an array of strings, group anagrams together.", "string_search"),
+        ("Given a collection of intervals, merge all overlapping intervals.", "sorting"),
     ]
 
     output_lines = []
